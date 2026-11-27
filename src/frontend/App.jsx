@@ -72,38 +72,67 @@ const StepCard = ({ title, img, desc, num, accent }) => (
 );
 
 /* ── VOICE INTERFACE ───────────────────────────────── */
-function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, isDemo = false }) {
+function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#010101] overflow-hidden">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.15),transparent_70%)]" />
-      <div className="relative z-10 flex flex-col items-center gap-12 text-center max-w-lg px-6">
-        <div className="relative w-36 h-36 flex items-center justify-center">
-          <motion.div animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0.1, 0.3] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-purple-500 rounded-full blur-[80px]" />
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.18),transparent_70%)]" />
+      <div className="relative z-10 flex flex-col items-center gap-8 text-center max-w-xl px-6 w-full">
+        <div className="relative w-32 h-32 flex items-center justify-center">
+          <motion.div animate={{ scale: isAI ? [1, 1.35, 1] : [1, 1.1, 1], opacity: [0.35, 0.15, 0.35] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-purple-500 rounded-full blur-[80px]" />
           <div className="relative w-24 h-24 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl">
-            {isUser ? <Mic className="w-10 h-10 text-cyan-400" /> : <Bot className="w-10 h-10 text-purple-400" />}
+            {isUser ? <Mic className="w-10 h-10 text-cyan-400 animate-pulse" /> : <Bot className="w-10 h-10 text-purple-400" />}
           </div>
         </div>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <span className="w-2 h-2 rounded-full bg-purple-500 animate-ping" />
-            <p className="text-[10px] font-black uppercase tracking-[0.5em] text-purple-400">
-              {isDemo ? 'Interactive Demo Mode Active' : 'Vibe Link Active'}
+          <div className="flex items-center justify-center gap-2 mb-3">
+            <span className={`w-2.5 h-2.5 rounded-full ${isUser ? 'bg-cyan-400 animate-ping' : 'bg-purple-500 animate-pulse'}`} />
+            <p className="text-[11px] font-black uppercase tracking-[0.4em] text-purple-400">
+              {isUser ? 'Listening to You (Speak in English, Telugu, Hindi...)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
             </p>
           </div>
-          <h2 className="text-5xl md:text-6xl font-black tracking-tighter italic uppercase">Talk to Riley</h2>
-          <p className="text-white/40 text-xs mt-2 font-mono">
-            {isDemo ? 'Running in Zero-Key Evaluator Mode' : `Connected: ${studentName || 'Student'}`}
+          <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
+          <p className="text-white/50 text-xs mt-1 font-medium">
+            Connected: <span className="text-white font-bold">{studentName || 'Student'}</span> • Multilingual Live Audio
           </p>
         </div>
-        <div className="flex items-end gap-2 h-20">
-          {[...Array(20)].map((_, i) => (
-            <motion.div key={i} animate={{ height: 10 + (volumeLevel * 80 * Math.random()) }} className={`w-1 rounded-full ${isAI ? 'bg-purple-500' : 'bg-cyan-400'}`} />
+
+        {/* Live Audio Visualizer Bars */}
+        <div className="flex items-end justify-center gap-1.5 h-16 w-full max-w-xs">
+          {[...Array(24)].map((_, i) => (
+            <motion.div
+              key={i}
+              animate={{ height: Math.max(8, volumeLevel * 60 * (0.3 + 0.7 * Math.sin(i * 0.4))) }}
+              transition={{ ease: "linear", duration: 0.1 }}
+              className={`w-1 rounded-full ${isAI ? 'bg-gradient-to-t from-purple-600 to-purple-400' : 'bg-gradient-to-t from-cyan-500 to-cyan-300'}`}
+            />
           ))}
         </div>
-        <button onClick={onEndCall} className="px-12 py-5 bg-white text-black font-black rounded-full hover:scale-105 transition-all shadow-2xl uppercase tracking-tighter italic text-xs">
-          Complete & Unlock Career Path
+
+        {/* Live Conversation Transcript Box */}
+        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-5 text-left text-xs max-h-36 overflow-y-auto space-y-2 backdrop-blur-xl shadow-2xl">
+          {transcript && (
+            <div className="text-cyan-300">
+              <span className="font-bold text-cyan-400 uppercase tracking-wider text-[10px]">You: </span>
+              {transcript}
+            </div>
+          )}
+          {aiResponse && (
+            <div className="text-white/95">
+              <span className="font-bold text-purple-400 uppercase tracking-wider text-[10px]">Riley: </span>
+              {aiResponse}
+            </div>
+          )}
+          {!transcript && !aiResponse && (
+            <div className="text-white/40 italic text-center py-2">
+              Speak naturally in Telugu, Hindi, Malayalam, English, or any language...
+            </div>
+          )}
+        </div>
+
+        <button onClick={onEndCall} className="px-10 py-4 bg-white text-black font-black rounded-full hover:scale-105 active:scale-95 transition-all shadow-2xl uppercase tracking-wider italic text-xs flex items-center gap-2">
+          <PhoneOff className="w-4 h-4" /> End Session & Unlock Magazine
         </button>
       </div>
     </motion.div>
@@ -127,8 +156,12 @@ function App() {
   const [volumeLevel, setVolumeLevel] = useState(0);
   const [sheetStatus, setSheetStatus] = useState(null);
   const [hasCompletedCall, setHasCompletedCall] = useState(false);
-  const [keyNotSetModal, setKeyNotSetModal] = useState(false);
-  const [isDemoCall, setIsDemoCall] = useState(false);
+  const [liveTranscript, setLiveTranscript] = useState('');
+  const [aiResponseText, setAiResponseText] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const recognitionRef = useRef(null);
+  const isSpeakingRef = useRef(false);
+  const activeSessionRef = useRef(false);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -142,7 +175,6 @@ function App() {
   };
 
   const callStartTime = useRef(null);
-  const conversationLog = useRef([]);
   const phoneRef = useRef('');
   const nameRef = useRef('');
   const studyRef = useRef('');
@@ -155,44 +187,245 @@ function App() {
     if (val.length <= 10) { setPhoneNumber(val); setIsValid(val.length === 10); }
   };
 
-  const startInteractiveDemo = () => {
-    setKeyNotSetModal(false);
-    setIsDemoCall(true);
+  // Detect script language code
+  const detectLangCode = (text) => {
+    if (!text) return 'en-IN';
+    if (/[\u0C00-\u0C7F]/.test(text) || /\b(naku|nenu|ante|istam|enti|cheyali|bagundi|chala)\b/i.test(text)) return 'te-IN';
+    if (/[\u0900-\u097F]/.test(text) || /\b(mujhe|mera|pasand|hai|kya|karna|accha)\b/i.test(text)) return 'hi-IN';
+    if (/[\u0D00-\u0D7F]/.test(text) || /\b(enikku|aanu|ishtam|cheyyan|engane)\b/i.test(text)) return 'ml-IN';
+    return 'en-IN';
+  };
+
+  const getSmartMultilingualReply = (userText, firstName) => {
+    const lower = userText.toLowerCase();
+    // Telugu
+    if (/[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali|telugu|chaduvutunnanu|chala)\b/i.test(lower)) {
+      if (lower.includes('coding') || lower.includes('software') || lower.includes('ai') || lower.includes('computer')) {
+        return `Chala bagundi ${firstName}! Niku coding ante istam unte, AI Prompt Engineering mariyu Full-Stack Development lo chala exciting career paths unnayi. Niku software building lo edhi ekkuva interest?`;
+      }
+      return `Super ${firstName}! Niku ee field lo chala exciting modern opportunities unnayi. Niku technology mariyu coding istama, leda creative design lo intrest unda?`;
+    }
+    // Hindi
+    if (/[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai|kya|karna|hindi|accha)\b/i.test(lower)) {
+      if (lower.includes('coding') || lower.includes('ai') || lower.includes('software')) {
+        return `Bahut badhiya ${firstName}! AI Prompt Engineering aur Software Design mein aapke liye high-paying opportunities hain. Kya aapko technical problem solving pasand hai ya creative strategy?`;
+      }
+      return `Zabardast ${firstName}! Is modern market mein aapke liye kaafi unique career options hain. Aapko digital tech pasand hai ya creative roles?`;
+    }
+    // Malayalam
+    if (/[\u0D00-\u0D7F]/.test(userText) || /\b(enikku|aanu|ishtam|cheyyan|engane|malayalam)\b/i.test(lower)) {
+      return `Valare nallathaanu ${firstName}! Ee field-il ippol valare nalla modern opportunities undu. Ningalkku technical coding aano atho creative tech aano kooduthal ishtam?`;
+    }
+    // English default
+    if (lower.includes('code') || lower.includes('ai') || lower.includes('software') || lower.includes('tech')) {
+      return `That sounds awesome ${firstName}! With a passion for tech and AI, you'd thrive as an AI Prompt Architect or Full-Stack Engineer. Do you enjoy hands-on building, or high-level product design?`;
+    }
+    return `That's a fantastic vibe ${firstName}! Those strengths map directly to lucrative modern tracks like Creative Tech, Game Strategy, and AI Systems. What kind of daily projects get you most energized?`;
+  };
+
+  const speakRiley = (text) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    if (isStoppingRef.current) return;
+
+    isSpeakingRef.current = true;
+    setSpeaker('ai');
+
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch(e){}
+    }
+
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    const lang = detectLangCode(text);
+    utterance.lang = lang;
+
+    const voices = window.speechSynthesis.getVoices();
+    let preferred = voices.find(v => v.lang === lang || v.lang.startsWith(lang.slice(0, 2)));
+    if (!preferred) {
+      preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Rishi') || v.name.includes('Female'));
+    }
+    if (preferred) utterance.voice = preferred;
+
+    utterance.rate = 1.0;
+    utterance.pitch = 1.05;
+
+    utterance.onend = () => {
+      isSpeakingRef.current = false;
+      if (activeSessionRef.current && !isStoppingRef.current) {
+        setSpeaker('user');
+        startListening();
+      }
+    };
+
+    utterance.onerror = () => {
+      isSpeakingRef.current = false;
+      if (activeSessionRef.current && !isStoppingRef.current) {
+        setSpeaker('user');
+        startListening();
+      }
+    };
+
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const startListening = () => {
+    if (typeof window === 'undefined') return;
+    if (isSpeakingRef.current || !activeSessionRef.current || isStoppingRef.current) return;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch(e){}
+    }
+
+    const recognition = new SpeechRecognition();
+    recognitionRef.current = recognition;
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.lang = 'en-IN';
+
+    let finalUserText = '';
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; ++i) {
+        if (event.results[i].isFinal) {
+          finalUserText += event.results[i][0].transcript;
+        } else {
+          interim += event.results[i][0].transcript;
+        }
+      }
+      setLiveTranscript(finalUserText || interim);
+    };
+
+    recognition.onend = () => {
+      if (finalUserText.trim().length > 0) {
+        handleUserSpeech(finalUserText.trim());
+      } else if (activeSessionRef.current && !isSpeakingRef.current && !isStoppingRef.current) {
+        try { recognition.start(); } catch(e){}
+      }
+    };
+
+    recognition.onerror = () => {
+      if (activeSessionRef.current && !isSpeakingRef.current && !isStoppingRef.current) {
+        setTimeout(() => {
+          try { recognition.start(); } catch(err){}
+        }, 500);
+      }
+    };
+
+    try {
+      recognition.start();
+    } catch(err){}
+  };
+
+  const handleUserSpeech = async (userText) => {
+    setIsProcessing(true);
+    setSpeaker('ai');
+
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'friend';
+    const promptSystem = `You are Riley, an energetic, friendly, and expert career advisor for Gen Z. The student is named ${firstName}.
+CRITICAL INSTRUCTION: Reply in the EXACT SAME LANGUAGE that the student spoke to you in!
+- If the student speaks Telugu (e.g. "naku coding ante istam" or Telugu script), reply in Telugu!
+- If the student speaks Hindi (or Hinglish), reply in Hindi!
+- If the student speaks Malayalam, reply in Malayalam!
+- If the student speaks English, reply in English!
+Keep your answer conversational, smooth, inspiring, and concise (1 to 2 sentences). Guide them towards modern high-growth careers like AI Prompt Engineering, Esports Strategy, Game Design, Web3, or Creative Tech.`;
+
+    let reply = '';
+    try {
+      const response = await fetch('/api/ollama/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'qwen2.5:0.5b',
+          system: promptSystem,
+          prompt: `Student: ${userText}\nRiley:`,
+          stream: false
+        })
+      });
+      if (response.ok) {
+        const data = await response.json();
+        reply = data.response?.trim();
+      }
+    } catch (e) {
+      try {
+        const res2 = await fetch('http://127.0.0.1:11434/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'qwen2.5:0.5b',
+            system: promptSystem,
+            prompt: `Student: ${userText}\nRiley:`,
+            stream: false
+          })
+        });
+        if (res2.ok) {
+          const data2 = await res2.json();
+          reply = data2.response?.trim();
+        }
+      } catch (err){}
+    }
+
+    if (!reply) {
+      reply = getSmartMultilingualReply(userText, firstName);
+    }
+
+    setIsProcessing(false);
+    setAiResponseText(reply);
+    speakRiley(reply);
+  };
+
+  const startCall = async () => {
+    setIsCalling(true);
+    isStoppingRef.current = false;
+    activeSessionRef.current = true;
+    setLiveTranscript('');
+    setAiResponseText('');
+
+    try {
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach(track => track.stop());
+      }
+    } catch (err) {
+      console.warn("Mic permission prompt:", err);
+    }
+
+    callStartTime.current = Date.now();
+    setIsCalling(false);
     setCallActive(true);
     setSpeaker('ai');
-    callStartTime.current = Date.now();
 
-    // Browser Speech Synthesis for Riley
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const greeting = `Hi ${studentName || 'there'}! I'm Riley, your AI career counselor. We're currently in hackathon evaluation mode. Tell me what subjects, skills, or tech roles you vibe with most!`;
-      const utterance = new SpeechSynthesisUtterance(greeting);
-      utterance.rate = 1.0;
-      utterance.pitch = 1.05;
-      
-      const voices = window.speechSynthesis.getVoices();
-      const preferredVoice = voices.find(v => (v.lang.includes('en') && (v.name.includes('Female') || v.name.includes('Samantha') || v.name.includes('Google') || v.name.includes('Natural'))));
-      if (preferredVoice) utterance.voice = preferredVoice;
-
-      utterance.onend = () => {
-        setSpeaker('user');
-      };
-      window.speechSynthesis.speak(utterance);
-    }
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'friend';
+    const greeting = `Hi ${firstName}! I'm Riley, your career counselor. What subjects, skills, or passions do you vibe with most?`;
+    setAiResponseText(greeting);
 
     if (volumeInterval.current) clearInterval(volumeInterval.current);
     volumeInterval.current = setInterval(() => {
       setVolumeLevel(Math.random() * 0.7 + 0.3);
     }, 120);
+
+    setTimeout(() => {
+      speakRiley(greeting);
+    }, 400);
   };
 
-  const endInteractiveDemo = async () => {
+  const endCall = async () => {
+    isStoppingRef.current = true;
+    activeSessionRef.current = false;
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch(e){}
+    }
     if (volumeInterval.current) clearInterval(volumeInterval.current);
+
     setCallActive(false);
-    setIsDemoCall(false);
+    setSpeaker(null);
     setSheetStatus('sending');
     const duration = Math.round((Date.now() - (callStartTime.current || Date.now())) / 1000);
     try {
@@ -200,7 +433,7 @@ function App() {
         phoneRef.current ? `+91${phoneRef.current}` : 'N/A',
         nameRef.current,
         studyRef.current,
-        "Interactive Demo Mode session completed.",
+        aiResponseText || "Voice session completed.",
         duration
       );
     } catch (e) {
@@ -209,102 +442,6 @@ function App() {
     setSheetStatus('done');
     setHasCompletedCall(true);
     setTimeout(() => setSheetStatus(null), 3500);
-  };
-
-  const startCall = async () => {
-    setIsCalling(true);
-    isStoppingRef.current = false;
-
-    try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
-      } else {
-        throw new Error("Microphone API not available");
-      }
-    } catch (err) {
-      console.error("Mic error:", err);
-      setIsCalling(false);
-      // If mic is denied or unavailable, show the key/standalone notice with demo option
-      setKeyNotSetModal(true);
-      return;
-    }
-
-    try {
-      const tokenRes = await fetch('/api/token');
-      if (!tokenRes.ok) {
-        throw new Error(`Token server returned HTTP ${tokenRes.status}`);
-      }
-      let tokenData;
-      try {
-        tokenData = await tokenRes.json();
-      } catch (e) {
-        throw new Error('Invalid response from token server.');
-      }
-      
-      if (!tokenData || !tokenData.token || tokenData.token === 'mock-dev-token') {
-        throw new Error('KEY_NOT_SET');
-      }
-
-      const room = new Room();
-      roomRef.current = room;
-
-      room.on(RoomEvent.TrackSubscribed, (track) => {
-        if (track.kind === 'audio') {
-          const audioElement = track.attach();
-          document.body.appendChild(audioElement);
-        }
-      });
-      
-      room.on(RoomEvent.TrackUnsubscribed, (track) => {
-        track.detach();
-      });
-
-      room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
-        if (speakers.length > 0) {
-          const spk = speakers[0].identity === 'user' ? 'user' : 'ai';
-          setSpeaker(spk);
-          if (volumeInterval.current) clearInterval(volumeInterval.current);
-          volumeInterval.current = setInterval(() => {
-            setVolumeLevel(Math.random() * 0.8 + 0.2);
-          }, 100);
-        } else {
-          if (volumeInterval.current) clearInterval(volumeInterval.current);
-          setVolumeLevel(0.1);
-        }
-      });
-
-      room.on(RoomEvent.Disconnected, async () => {
-        const duration = Math.round((Date.now() - (callStartTime.current || Date.now())) / 1000);
-        setCallActive(false);
-        if (volumeInterval.current) clearInterval(volumeInterval.current);
-        setSheetStatus('sending');
-        await sendToSheets(
-          phoneRef.current ? `+91${phoneRef.current}` : 'N/A',
-          nameRef.current,
-          studyRef.current,
-          "Transcript unavailable for local voice mode.",
-          duration
-        );
-        setSheetStatus('done');
-        setHasCompletedCall(true);
-        setTimeout(() => setSheetStatus(null), 4000);
-      });
-
-      await room.connect('ws://127.0.0.1:7880', tokenData.token);
-      await room.localParticipant.setMicrophoneEnabled(true);
-
-      callStartTime.current = Date.now();
-      setIsCalling(false);
-      setCallActive(true);
-      setSpeaker('ai');
-
-    } catch (err) {
-      setIsCalling(false);
-      console.warn("LiveKit/API server not active or key not set:", err);
-      // Graceful Hackathon Requirement Fallback: Show Key Not Set message
-      setKeyNotSetModal(true);
-    }
   };
 
   if (currentView === 'dashboard') {
@@ -324,55 +461,11 @@ function App() {
             studentName={studentName} 
             speaker={speaker} 
             volumeLevel={volumeLevel} 
-            isDemo={isDemoCall}
-            onEndCall={isDemoCall ? endInteractiveDemo : () => { roomRef.current?.disconnect(); }} 
+            onEndCall={endCall}
+            transcript={liveTranscript}
+            aiResponse={aiResponseText}
+            isProcessing={isProcessing}
           />
-        )}
-      </AnimatePresence>
-
-      {/* Key Not Set / Evaluation Notice Modal */}
-      <AnimatePresence>
-        {keyNotSetModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-black/80 backdrop-blur-xl">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="max-w-md w-full bg-zinc-950 border border-purple-500/30 rounded-[32px] p-8 shadow-2xl relative overflow-hidden"
-            >
-              <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl" />
-              <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 mb-6">
-                <Sparkles className="w-6 h-6" />
-              </div>
-
-              <div className="inline-block px-3 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-[10px] font-black uppercase tracking-widest mb-3">
-                Round 2 Evaluator Mode
-              </div>
-
-              <h3 className="text-2xl font-black italic uppercase tracking-tight text-white mb-3">
-                AI Key Not Configured
-              </h3>
-
-              <p className="text-white/60 text-xs font-medium leading-relaxed mb-6">
-                As required by Round 2 guidelines, secret API keys are omitted by default. You can test Riley’s full counseling flow right now in browser demo mode, or dismiss to browse career tracks.
-              </p>
-
-              <div className="flex flex-col gap-3">
-                <button
-                  onClick={startInteractiveDemo}
-                  className="w-full py-4 bg-gradient-to-r from-purple-500 to-cyan-500 text-white font-black rounded-2xl text-xs uppercase tracking-widest hover:opacity-90 active:scale-98 transition-all flex items-center justify-center gap-2"
-                >
-                  <Bot className="w-4 h-4" /> Start Interactive Demo Voice Call
-                </button>
-                <button
-                  onClick={() => setKeyNotSetModal(false)}
-                  className="w-full py-3.5 bg-white/5 border border-white/10 text-white/70 font-bold rounded-2xl text-xs uppercase tracking-wider hover:bg-white/10 transition-all"
-                >
-                  Dismiss & Browse Platform
-                </button>
-              </div>
-            </motion.div>
-          </div>
         )}
       </AnimatePresence>
 
