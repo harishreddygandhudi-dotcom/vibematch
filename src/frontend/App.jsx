@@ -164,6 +164,8 @@ function App() {
   const isSpeakingRef = useRef(false);
   const activeSessionRef = useRef(false);
   const currentAudioRef = useRef(null);
+  const silenceTimerRef = useRef(null);
+  const isQueryingRef = useRef(false);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -191,29 +193,23 @@ function App() {
 
   const getSmartMultilingualReply = (userText, firstName) => {
     const lower = userText.toLowerCase();
-    // Telugu
-    if (/[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali|telugu|chaduvutunnanu|chala|garu|bagundi)\b/i.test(lower)) {
-      if (lower.includes('coding') || lower.includes('software') || lower.includes('ai') || lower.includes('computer')) {
-        return `చాలా బాగుంది ${firstName}! మీకు కోడింగ్ ఇష్టమైతే, AI ప్రాంప్ట్ ఇంజనీరింగ్ మరియు సాఫ్ట్‌వేర్ డెవలప్‌మెంట్‌లో అద్భుతమైన అవకాశాలు ఉన్నాయి. మీకు యాప్స్ తయారు చేయడం ఇష్టమా లేక వెబ్‌సైట్స్ చేయడమా?`;
-      }
-      return `సూపర్ ${firstName}! మీ ఆసక్తులకు ఆధునిక టెక్ రంగంలో చాలా మంచి కెరీర్ అవకాశాలు ఉన్నాయి. మీకు టెక్నాలజీ ఇష్టమా లేక క్రియేటివ్ డిజైన్ ఇష్టమా?`;
+    // 1. Greetings
+    if (lower.includes('hello') || lower.includes('hi') || lower.includes('హలో') || lower.includes('హాయ్') || lower.includes('నమస్తే')) {
+      return `నమస్తే ${firstName} గారు! నేను మీ పర్సనల్ AI కెరీర్ గైడ్ రాలీని. చదువు సంగతి కాసేపు పక్కన పెడితే... మీ ఖాళీ సమయంలో మీకు ఏ హాబీస్ అంటే ఇష్టం? గేమింగ్, రీల్స్/వీడియో ఎడిటింగ్, లేదా కొత్త టెక్నాలజీలు ఎక్స్‌ప్లోర్ చేయడమా?`;
     }
-    // Hindi
-    if (/[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai|kya|karna|hindi|accha|kaise|batao)\b/i.test(lower)) {
-      if (lower.includes('coding') || lower.includes('ai') || lower.includes('software')) {
-        return `बहुत बढ़िया ${firstName}! अगर आपको कोडिंग पसंद है, तो AI प्रॉम्प्ट इंजीनियरिंग और सॉफ्टवेयर में बहुत शानदार करियर अवसर हैं। क्या आपको कोडिंग पसंद है या प्रोडक्ट डिजाइनिंग?`;
-      }
-      return `ज़बरदस्त ${firstName}! आपके लिए आधुनिक टेक्नोलॉजी में कई शानदार रास्ते हैं। आपको टेक्नोलॉजी पसंद है या क्रिएटिव काम?`;
+    // 2. Gaming / Video
+    if (lower.includes('game') || lower.includes('gaming') || lower.includes('వీడియో') || lower.includes('గేమింగ్')) {
+      return `చాలా అద్భుతం ${firstName}! గేమింగ్ అంటే చాలామంది కేవలం టైమ్‌పాస్ అనుకుంటారు. కానీ గేమింగ్ మైండ్‌సెట్ ఉన్నవారికి Game Development, Unreal Engine 3D Design, మరియు Game Logic Programming లో నెలకు లక్షల్లో ప్యాకేజీలు ఉంటాయి! మీకు గేమ్స్ ఆడటం మాత్రమే ఇష్టమా లేక గేమ్స్ ఎలా కోడ్ చేస్తారో తెలుసుకోవాలనుందా?`;
     }
-    // Malayalam
-    if (/[\u0D00-\u0D7F]/.test(userText) || /\b(enikku|aanu|ishtam|cheyyan|engane|malayalam)\b/i.test(lower)) {
-      return `ഹായ് ${firstName}! നിങ്ങൾക്ക് ടെക്നോളജി ഇഷ്ടമാണെങ്കിൽ, AI സിസ്റ്റംസിലും ഗെയിം ഡിസൈനിലും മികച്ച അവസരങ്ങളുണ്ട്. നിങ്ങൾക്ക് കോഡിംഗ് ആണോ കൂടുതൽ താല്പര്യം?`;
+    // 3. Creative / Art
+    if (lower.includes('art') || lower.includes('design') || lower.includes('editing') || lower.includes('డిజైన్')) {
+      return `క్రియేటివిటీ అనేది ఒక సూపర్ పవర్ ${firstName}! మీ విజువల్ ఆర్ట్ మరియు ఎడిటింగ్ నైపుణ్యాలకు UI/UX డిజైన్, మోషన్ గ్రాఫిక్స్, మరియు AI మీడియాలో విపరీతమైన డిమాండ్ ఉంది. ఇందులో పెద్దగా మ్యాథ్స్ అవసరం లేకుండానే హై-శాలరీ సాధించవచ్చు. మీకు మొబైల్ యాప్ డిజైన్స్ చేయడం ఇష్టమా లేక యానిమేషన్ ఇష్టమా?`;
     }
-    // English default
-    if (lower.includes('code') || lower.includes('ai') || lower.includes('software') || lower.includes('tech')) {
-      return `That sounds awesome ${firstName}! With a passion for tech, you'd excel in emerging tracks like AI Prompt Architecture or Full-Stack Engineering. Do you prefer hands-on coding, or product design?`;
+    // 4. Tech / Coding
+    if (lower.includes('code') || lower.includes('ai') || lower.includes('software') || lower.includes('కోడింగ్')) {
+      return `చాలా మంచి నిర్ణయం ${firstName}! కోడింగ్ పట్ల మీకు సహజమైన ఆసక్తి ఉంటే, AI ప్రాంప్ట్ ఇంజనీరింగ్ మరియు ఫుల్‌స్టాక్ డెవలప్‌మెంట్‌లో గ్లోబల్ అవకాశాలు ఉన్నాయి. మీరు ప్రాక్టికల్ గా చిన్న చిన్న వెబ్‌సైట్స్ లేదా యాప్స్ తయారు చేయడం ప్రారంభించారా?`;
     }
-    return `That's a fantastic vibe ${firstName}! Those strengths map directly to lucrative modern tracks like Creative Tech, Game Strategy, and AI Systems. What kind of daily projects get you most energized?`;
+    return `చాలా ఆసక్తికరమైన సమాధానం ${firstName} గారు! మీ ఆసక్తుల ఆధారంగా భవిష్యత్తులో అత్యధిక అవకాశాలు ఉన్న కెరీర్ రోడ్‌మ్యాప్‌ను నేను తయారుచేస్తాను. మీకు టెక్నాలజీ రంగం ఇష్టమా లేక క్రియేటివ్ రంగం ఇష్టమా?`;
   };
 
   const stopRileySpeech = () => {
@@ -353,20 +349,23 @@ function App() {
           stopRileySpeech();
           setSpeaker('user');
         }
+
+        // 🌟 AUTOMATIC SPEECH COMPLETION TRIGGER
+        // When user pauses for 1 second, automatically deliver response!
+        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+        silenceTimerRef.current = setTimeout(() => {
+          if (activeText.length > 1 && !isQueryingRef.current) {
+            currentFinal = '';
+            handleUserSpeech(activeText);
+          }
+        }, 1100);
       }
     };
 
     recognition.onend = () => {
       if (activeSessionRef.current && !isStoppingRef.current) {
-        // If user finished a thought
-        if (currentFinal.trim().length > 0) {
-          const userQuery = currentFinal.trim();
-          currentFinal = '';
-          handleUserSpeech(userQuery);
-        } else {
-          // Keep listening continuously
-          try { recognition.start(); } catch(e){}
-        }
+        // Keep listening continuously
+        try { recognition.start(); } catch(e){}
       }
     };
 
@@ -384,10 +383,12 @@ function App() {
   };
 
   const handleUserSpeech = async (userText) => {
+    if (isQueryingRef.current || !activeSessionRef.current || isStoppingRef.current) return;
+    isQueryingRef.current = true;
     setIsProcessing(true);
     setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
     let reply = '';
     let playedAudio = false;
 
@@ -419,6 +420,7 @@ function App() {
 
             audio.onended = () => {
               isSpeakingRef.current = false;
+              isQueryingRef.current = false;
               if (activeSessionRef.current && !isStoppingRef.current) {
                 setSpeaker('user');
               }
@@ -426,6 +428,7 @@ function App() {
 
             audio.onerror = () => {
               isSpeakingRef.current = false;
+              isQueryingRef.current = false;
               if (activeSessionRef.current && !isStoppingRef.current) {
                 setSpeaker('user');
               }
@@ -448,6 +451,7 @@ function App() {
 
     if (!playedAudio) {
       await speakRiley(reply);
+      isQueryingRef.current = false;
     }
   };
 
@@ -455,6 +459,7 @@ function App() {
     setIsCalling(true);
     isStoppingRef.current = false;
     activeSessionRef.current = true;
+    isQueryingRef.current = false;
     setLiveTranscript('');
     setAiResponseText('');
 
@@ -473,8 +478,8 @@ function App() {
     setSpeaker('ai');
 
     const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
-    // Natural greeting tailored to student
-    const greeting = `నమస్తే ${firstName} గారు! నేను మీ AI కెరీర్ కౌన్సెలర్ రాలీని. మీరు ప్రస్తుతం ఏం చదువుతున్నారు? మీకు ఏ ఫీల్డ్‌లో ఆసక్తి ఉందో నాతో చెప్పండి!`;
+    // Natural pro career mentor greeting asking about hobbies first
+    const greeting = `నమస్తే ${firstName} గారు! నేను మీ పర్సనల్ AI కెరీర్ గైడ్ రాలీని. చదువు మరియు మార్కుల సంగతి కాసేపు పక్కన పెడితే... మీ ఖాళీ సమయంలో మీకు ఏ హాబీస్ అంటే ఎక్కువ ఇష్టం? ఉదాహరణకు గేమింగ్, వీడియోలు తీయడం, డిజైనింగ్, లేదా కంప్యూటర్స్ తో ప్రయోగాలు చేయడమా?`;
     setAiResponseText(greeting);
 
     // Start listening immediately for user interruptions/questions
