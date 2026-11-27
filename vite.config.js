@@ -8,6 +8,10 @@ export default defineConfig({
     port: 3000,
     host: true,
     proxy: {
+      '/api/tts': {
+        target: 'http://127.0.0.1:8002',
+        changeOrigin: true
+      },
       '/api/ollama': {
         target: 'http://127.0.0.1:11434',
         changeOrigin: true,
@@ -20,6 +24,10 @@ export default defineConfig({
     port: 3000,
     host: true,
     proxy: {
+      '/api/tts': {
+        target: 'http://127.0.0.1:8002',
+        changeOrigin: true
+      },
       '/api/ollama': {
         target: 'http://127.0.0.1:11434',
         changeOrigin: true,

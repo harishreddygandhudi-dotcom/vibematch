@@ -162,6 +162,7 @@ function App() {
   const recognitionRef = useRef(null);
   const isSpeakingRef = useRef(false);
   const activeSessionRef = useRef(false);
+  const currentAudioRef = useRef(null);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -187,90 +188,133 @@ function App() {
     if (val.length <= 10) { setPhoneNumber(val); setIsValid(val.length === 10); }
   };
 
-  // Detect script language code
-  const detectLangCode = (text) => {
-    if (!text) return 'en-IN';
-    if (/[\u0C00-\u0C7F]/.test(text) || /\b(naku|nenu|ante|istam|enti|cheyali|bagundi|chala)\b/i.test(text)) return 'te-IN';
-    if (/[\u0900-\u097F]/.test(text) || /\b(mujhe|mera|pasand|hai|kya|karna|accha)\b/i.test(text)) return 'hi-IN';
-    if (/[\u0D00-\u0D7F]/.test(text) || /\b(enikku|aanu|ishtam|cheyyan|engane)\b/i.test(text)) return 'ml-IN';
-    return 'en-IN';
-  };
-
   const getSmartMultilingualReply = (userText, firstName) => {
     const lower = userText.toLowerCase();
     // Telugu
-    if (/[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali|telugu|chaduvutunnanu|chala)\b/i.test(lower)) {
+    if (/[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali|telugu|chaduvutunnanu|chala|garu|bagundi)\b/i.test(lower)) {
       if (lower.includes('coding') || lower.includes('software') || lower.includes('ai') || lower.includes('computer')) {
-        return `Chala bagundi ${firstName}! Niku coding ante istam unte, AI Prompt Engineering mariyu Full-Stack Development lo chala exciting career paths unnayi. Niku software building lo edhi ekkuva interest?`;
+        return `చాలా బాగుంది ${firstName}! మీకు కోడింగ్ ఇష్టమైతే, AI ప్రాంప్ట్ ఇంజనీరింగ్ మరియు సాఫ్ట్‌వేర్ డెవలప్‌మెంట్‌లో అద్భుతమైన అవకాశాలు ఉన్నాయి. మీకు యాప్స్ తయారు చేయడం ఇష్టమా లేక వెబ్‌సైట్స్ చేయడమా?`;
       }
-      return `Super ${firstName}! Niku ee field lo chala exciting modern opportunities unnayi. Niku technology mariyu coding istama, leda creative design lo intrest unda?`;
+      return `సూపర్ ${firstName}! మీ ఆసక్తులకు ఆధునిక టెక్ రంగంలో చాలా మంచి కెరీర్ అవకాశాలు ఉన్నాయి. మీకు టెక్నాలజీ ఇష్టమా లేక క్రియేటివ్ డిజైన్ ఇష్టమా?`;
     }
     // Hindi
-    if (/[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai|kya|karna|hindi|accha)\b/i.test(lower)) {
+    if (/[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai|kya|karna|hindi|accha|kaise|batao)\b/i.test(lower)) {
       if (lower.includes('coding') || lower.includes('ai') || lower.includes('software')) {
-        return `Bahut badhiya ${firstName}! AI Prompt Engineering aur Software Design mein aapke liye high-paying opportunities hain. Kya aapko technical problem solving pasand hai ya creative strategy?`;
+        return `बहुत बढ़िया ${firstName}! अगर आपको कोडिंग पसंद है, तो AI प्रॉम्प्ट इंजीनियरिंग और सॉफ्टवेयर में बहुत शानदार करियर अवसर हैं। क्या आपको कोडिंग पसंद है या प्रोडक्ट डिजाइनिंग?`;
       }
-      return `Zabardast ${firstName}! Is modern market mein aapke liye kaafi unique career options hain. Aapko digital tech pasand hai ya creative roles?`;
+      return `ज़बरदस्त ${firstName}! आपके लिए आधुनिक टेक्नोलॉजी में कई शानदार रास्ते हैं। आपको टेक्नोलॉजी पसंद है या क्रिएटिव काम?`;
     }
     // Malayalam
     if (/[\u0D00-\u0D7F]/.test(userText) || /\b(enikku|aanu|ishtam|cheyyan|engane|malayalam)\b/i.test(lower)) {
-      return `Valare nallathaanu ${firstName}! Ee field-il ippol valare nalla modern opportunities undu. Ningalkku technical coding aano atho creative tech aano kooduthal ishtam?`;
+      return `ഹായ് ${firstName}! നിങ്ങൾക്ക് ടെക്നോളജി ഇഷ്ടമാണെങ്കിൽ, AI സിസ്റ്റംസിലും ഗെയിം ഡിസൈനിലും മികച്ച അവസരങ്ങളുണ്ട്. നിങ്ങൾക്ക് കോഡിംഗ് ആണോ കൂടുതൽ താല്പര്യം?`;
     }
     // English default
     if (lower.includes('code') || lower.includes('ai') || lower.includes('software') || lower.includes('tech')) {
-      return `That sounds awesome ${firstName}! With a passion for tech and AI, you'd thrive as an AI Prompt Architect or Full-Stack Engineer. Do you enjoy hands-on building, or high-level product design?`;
+      return `That sounds awesome ${firstName}! With a passion for tech, you'd excel in emerging tracks like AI Prompt Architecture or Full-Stack Engineering. Do you prefer hands-on coding, or product design?`;
     }
     return `That's a fantastic vibe ${firstName}! Those strengths map directly to lucrative modern tracks like Creative Tech, Game Strategy, and AI Systems. What kind of daily projects get you most energized?`;
   };
 
-  const speakRiley = (text) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  const stopRileySpeech = () => {
+    if (currentAudioRef.current) {
+      try {
+        currentAudioRef.current.pause();
+        currentAudioRef.current.currentTime = 0;
+      } catch(e){}
+      currentAudioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch(e){}
+    }
+    isSpeakingRef.current = false;
+  };
+
+  const speakRiley = async (text) => {
     if (isStoppingRef.current) return;
 
+    stopRileySpeech();
     isSpeakingRef.current = true;
     setSpeaker('ai');
 
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch(e){}
+    // Attempt high-quality native neural TTS server first (edge-tts on port 8002)
+    let playedNeuralAudio = false;
+    try {
+      const ttsRes = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+
+      if (ttsRes.ok) {
+        const audioBlob = await ttsRes.blob();
+        if (audioBlob.size > 200) {
+          const audioUrl = URL.createObjectURL(audioBlob);
+          const audio = new Audio(audioUrl);
+          currentAudioRef.current = audio;
+
+          audio.onended = () => {
+            isSpeakingRef.current = false;
+            if (activeSessionRef.current && !isStoppingRef.current) {
+              setSpeaker('user');
+            }
+          };
+
+          audio.onerror = () => {
+            isSpeakingRef.current = false;
+            if (activeSessionRef.current && !isStoppingRef.current) {
+              setSpeaker('user');
+            }
+          };
+
+          await audio.play();
+          playedNeuralAudio = true;
+        }
+      }
+    } catch (err) {
+      console.warn("Neural TTS server offline, using browser voice fallback:", err);
     }
 
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const lang = detectLangCode(text);
-    utterance.lang = lang;
+    if (playedNeuralAudio) return;
 
-    const voices = window.speechSynthesis.getVoices();
-    let preferred = voices.find(v => v.lang === lang || v.lang.startsWith(lang.slice(0, 2)));
-    if (!preferred) {
-      preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Rishi') || v.name.includes('Female'));
+    // Fallback: Browser Web SpeechSynthesis
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      if (/[\u0C00-\u0C7F]/.test(text)) utterance.lang = 'te-IN';
+      else if (/[\u0900-\u097F]/.test(text)) utterance.lang = 'hi-IN';
+      else if (/[\u0D00-\u0D7F]/.test(text)) utterance.lang = 'ml-IN';
+      else utterance.lang = 'en-IN';
+
+      const voices = window.speechSynthesis.getVoices();
+      let preferred = voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
+      if (!preferred) {
+        preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Female'));
+      }
+      if (preferred) utterance.voice = preferred;
+
+      utterance.rate = 1.0;
+      utterance.pitch = 1.05;
+
+      utterance.onend = () => {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+        }
+      };
+
+      utterance.onerror = () => {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+        }
+      };
+
+      window.speechSynthesis.speak(utterance);
     }
-    if (preferred) utterance.voice = preferred;
-
-    utterance.rate = 1.0;
-    utterance.pitch = 1.05;
-
-    utterance.onend = () => {
-      isSpeakingRef.current = false;
-      if (activeSessionRef.current && !isStoppingRef.current) {
-        setSpeaker('user');
-        startListening();
-      }
-    };
-
-    utterance.onerror = () => {
-      isSpeakingRef.current = false;
-      if (activeSessionRef.current && !isStoppingRef.current) {
-        setSpeaker('user');
-        startListening();
-      }
-    };
-
-    window.speechSynthesis.speak(utterance);
   };
 
   const startListening = () => {
     if (typeof window === 'undefined') return;
-    if (isSpeakingRef.current || !activeSessionRef.current || isStoppingRef.current) return;
+    if (!activeSessionRef.current || isStoppingRef.current) return;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return;
@@ -281,37 +325,55 @@ function App() {
 
     const recognition = new SpeechRecognition();
     recognitionRef.current = recognition;
-    recognition.continuous = false;
+    recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-IN';
+    recognition.lang = 'en-IN'; // Highly flexible for Indian languages and English
 
-    let finalUserText = '';
+    let lastSpeechTimestamp = Date.now();
+    let currentFinal = '';
 
     recognition.onresult = (event) => {
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
-          finalUserText += event.results[i][0].transcript;
+          currentFinal += event.results[i][0].transcript;
         } else {
           interim += event.results[i][0].transcript;
         }
       }
-      setLiveTranscript(finalUserText || interim);
-    };
 
-    recognition.onend = () => {
-      if (finalUserText.trim().length > 0) {
-        handleUserSpeech(finalUserText.trim());
-      } else if (activeSessionRef.current && !isSpeakingRef.current && !isStoppingRef.current) {
-        try { recognition.start(); } catch(e){}
+      const activeText = (currentFinal + " " + interim).trim();
+      if (activeText.length > 0) {
+        setLiveTranscript(activeText);
+        lastSpeechTimestamp = Date.now();
+
+        // 🌟 BARGE-IN FEATURE: If user speaks while Riley is talking, STOP RILEY IMMEDIATELY!
+        if (isSpeakingRef.current) {
+          stopRileySpeech();
+          setSpeaker('user');
+        }
       }
     };
 
-    recognition.onerror = () => {
-      if (activeSessionRef.current && !isSpeakingRef.current && !isStoppingRef.current) {
+    recognition.onend = () => {
+      if (activeSessionRef.current && !isStoppingRef.current) {
+        // If user finished a thought
+        if (currentFinal.trim().length > 0) {
+          const userQuery = currentFinal.trim();
+          currentFinal = '';
+          handleUserSpeech(userQuery);
+        } else {
+          // Keep listening continuously
+          try { recognition.start(); } catch(e){}
+        }
+      }
+    };
+
+    recognition.onerror = (err) => {
+      if (activeSessionRef.current && !isStoppingRef.current) {
         setTimeout(() => {
-          try { recognition.start(); } catch(err){}
-        }, 500);
+          try { recognition.start(); } catch(e){}
+        }, 400);
       }
     };
 
@@ -324,16 +386,19 @@ function App() {
     setIsProcessing(true);
     setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'friend';
-    const promptSystem = `You are Riley, an energetic, friendly, and expert career advisor for Gen Z. The student is named ${firstName}.
-CRITICAL INSTRUCTION: Reply in the EXACT SAME LANGUAGE that the student spoke to you in!
-- If the student speaks Telugu (e.g. "naku coding ante istam" or Telugu script), reply in Telugu!
-- If the student speaks Hindi (or Hinglish), reply in Hindi!
-- If the student speaks Malayalam, reply in Malayalam!
-- If the student speaks English, reply in English!
-Keep your answer conversational, smooth, inspiring, and concise (1 to 2 sentences). Guide them towards modern high-growth careers like AI Prompt Engineering, Esports Strategy, Game Design, Web3, or Creative Tech.`;
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
+    const promptSystem = `You are Riley, an authentic, lively, and warm human career counselor. The student is named ${firstName}.
+CRITICAL INSTRUCTIONS:
+1. ALWAYS reply in the EXACT SAME LANGUAGE and SCRIPT that the student spoke:
+   - If the student speaks Telugu (or Romanized Telugu), reply in TELUGU SCRIPT (తెలుగు) with natural, sweet native Telugu phrasing!
+   - If the student speaks Hindi, reply in HINDI SCRIPT (हिन्दी)!
+   - If the student speaks Malayalam, reply in MALAYALAM SCRIPT (മലയാളം)!
+   - If the student speaks English, reply in natural conversational English!
+2. Answer their question or doubt directly in 1 or 2 concise, snappy sentences.
+3. Sound like a real, supportive human counselor on a live phone call.`;
 
     let reply = '';
+    // Query Ollama local model
     try {
       const response = await fetch('/api/ollama/api/generate', {
         method: 'POST',
@@ -374,7 +439,7 @@ Keep your answer conversational, smooth, inspiring, and concise (1 to 2 sentence
 
     setIsProcessing(false);
     setAiResponseText(reply);
-    speakRiley(reply);
+    await speakRiley(reply);
   };
 
   const startCall = async () => {
@@ -398,9 +463,13 @@ Keep your answer conversational, smooth, inspiring, and concise (1 to 2 sentence
     setCallActive(true);
     setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'friend';
-    const greeting = `Hi ${firstName}! I'm Riley, your career counselor. What subjects, skills, or passions do you vibe with most?`;
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
+    // Natural greeting tailored to student
+    const greeting = `హాయ్ ${firstName}! నేను మీ కెరీర్ కౌన్సెలర్ రాలీని. మీకు ఏ సబ్జెక్ట్స్ లేదా స్కిల్స్ అంటే ఎక్కువ ఇష్టం?`;
     setAiResponseText(greeting);
+
+    // Start listening immediately for user interruptions/questions
+    startListening();
 
     if (volumeInterval.current) clearInterval(volumeInterval.current);
     volumeInterval.current = setInterval(() => {
@@ -409,16 +478,14 @@ Keep your answer conversational, smooth, inspiring, and concise (1 to 2 sentence
 
     setTimeout(() => {
       speakRiley(greeting);
-    }, 400);
+    }, 300);
   };
 
   const endCall = async () => {
     isStoppingRef.current = true;
     activeSessionRef.current = false;
+    stopRileySpeech();
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
     if (recognitionRef.current) {
       try { recognitionRef.current.stop(); } catch(e){}
     }
