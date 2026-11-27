@@ -72,24 +72,28 @@ const StepCard = ({ title, img, desc, num, accent }) => (
 );
 
 /* ── VOICE INTERFACE ───────────────────────────────── */
-function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing }) {
+function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInterrupt, transcript, aiResponse, isProcessing }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#010101] overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.18),transparent_70%)]" />
       <div className="relative z-10 flex flex-col items-center gap-6 text-center max-w-xl px-6 w-full">
-        <div className="relative w-28 h-28 flex items-center justify-center">
+        <button 
+          onClick={isAI ? onInterrupt : undefined}
+          title={isAI ? "Click to interrupt Riley" : "Listening..."}
+          className="relative w-28 h-28 flex items-center justify-center group focus:outline-none"
+        >
           <motion.div animate={{ scale: isAI ? [1, 1.35, 1] : [1, 1.1, 1], opacity: [0.35, 0.15, 0.35] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-purple-500 rounded-full blur-[80px]" />
-          <div className="relative w-20 h-20 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl">
+          <div className="relative w-20 h-20 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl group-hover:border-purple-400 transition-all cursor-pointer">
             {isUser ? <Mic className="w-9 h-9 text-cyan-400 animate-pulse" /> : <Bot className="w-9 h-9 text-purple-400" />}
           </div>
-        </div>
+        </button>
         <div>
           <div className="flex items-center justify-center gap-2 mb-2">
             <span className={`w-2.5 h-2.5 rounded-full ${isUser ? 'bg-cyan-400 animate-ping' : 'bg-purple-500 animate-pulse'}`} />
             <p className="text-[11px] font-black uppercase tracking-[0.4em] text-purple-400">
-              {isUser ? 'Listening to You (Ask any career doubt • Live)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
+              {isUser ? 'Listening to You (Speak your answer)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking (Tap orb to interrupt)'}
             </p>
           </div>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
@@ -229,9 +233,28 @@ function App() {
   const speakRiley = async (text) => {
     if (isStoppingRef.current) return;
 
+    // Immediately stop mic listening while Riley is talking to prevent acoustic feedback
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch(e){}
+    }
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+
     stopRileySpeech();
     isSpeakingRef.current = true;
     setSpeaker('ai');
+
+    const onPlaybackComplete = () => {
+      currentAudioRef.current = null;
+      // 350ms buffer for room reverb to decay before mic opens
+      setTimeout(() => {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+          setLiveTranscript('');
+          startListening();
+        }
+      }, 350);
+    };
 
     // Attempt high-quality native neural TTS server first (edge-tts on port 8002)
     let playedNeuralAudio = false;
@@ -249,19 +272,8 @@ function App() {
           const audio = new Audio(audioUrl);
           currentAudioRef.current = audio;
 
-          audio.onended = () => {
-            isSpeakingRef.current = false;
-            if (activeSessionRef.current && !isStoppingRef.current) {
-              setSpeaker('user');
-            }
-          };
-
-          audio.onerror = () => {
-            isSpeakingRef.current = false;
-            if (activeSessionRef.current && !isStoppingRef.current) {
-              setSpeaker('user');
-            }
-          };
+          audio.onended = onPlaybackComplete;
+          audio.onerror = onPlaybackComplete;
 
           await audio.play();
           playedNeuralAudio = true;
@@ -291,19 +303,8 @@ function App() {
       utterance.rate = 1.0;
       utterance.pitch = 1.05;
 
-      utterance.onend = () => {
-        isSpeakingRef.current = false;
-        if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
-        }
-      };
-
-      utterance.onerror = () => {
-        isSpeakingRef.current = false;
-        if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
-        }
-      };
+      utterance.onend = onPlaybackComplete;
+      utterance.onerror = onPlaybackComplete;
 
       window.speechSynthesis.speak(utterance);
     }
@@ -311,7 +312,7 @@ function App() {
 
   const startListening = () => {
     if (typeof window === 'undefined') return;
-    if (!activeSessionRef.current || isStoppingRef.current) return;
+    if (!activeSessionRef.current || isStoppingRef.current || isSpeakingRef.current) return;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return;
@@ -326,10 +327,14 @@ function App() {
     recognition.interimResults = true;
     recognition.lang = selectedLang || 'te-IN';
 
-    let lastSpeechTimestamp = Date.now();
     let currentFinal = '';
 
     recognition.onresult = (event) => {
+      // 🌟 ACOUSTIC FEEDBACK PREVENTION: Ignore any mic input if Riley is currently speaking!
+      if (isSpeakingRef.current) {
+        return;
+      }
+
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
@@ -342,19 +347,12 @@ function App() {
       const activeText = (currentFinal + " " + interim).trim();
       if (activeText.length > 0) {
         setLiveTranscript(activeText);
-        lastSpeechTimestamp = Date.now();
-
-        // 🌟 BARGE-IN FEATURE: If user speaks while Riley is talking, STOP RILEY IMMEDIATELY!
-        if (isSpeakingRef.current) {
-          stopRileySpeech();
-          setSpeaker('user');
-        }
 
         // 🌟 AUTOMATIC SPEECH COMPLETION TRIGGER
         // When user pauses for 1 second, automatically deliver response!
         if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = setTimeout(() => {
-          if (activeText.length > 1 && !isQueryingRef.current) {
+          if (activeText.length > 1 && !isQueryingRef.current && !isSpeakingRef.current) {
             currentFinal = '';
             handleUserSpeech(activeText);
           }
@@ -363,14 +361,14 @@ function App() {
     };
 
     recognition.onend = () => {
-      if (activeSessionRef.current && !isStoppingRef.current) {
+      if (activeSessionRef.current && !isStoppingRef.current && !isSpeakingRef.current) {
         // Keep listening continuously
         try { recognition.start(); } catch(e){}
       }
     };
 
     recognition.onerror = (err) => {
-      if (activeSessionRef.current && !isStoppingRef.current) {
+      if (activeSessionRef.current && !isStoppingRef.current && !isSpeakingRef.current) {
         setTimeout(() => {
           try { recognition.start(); } catch(e){}
         }, 400);
@@ -387,6 +385,12 @@ function App() {
     isQueryingRef.current = true;
     setIsProcessing(true);
     setSpeaker('ai');
+
+    // Immediately stop mic recognition while processing & before speaking
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch(e){}
+    }
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
 
     const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
     let reply = '';
@@ -418,21 +422,21 @@ function App() {
             isSpeakingRef.current = true;
             setSpeaker('ai');
 
-            audio.onended = () => {
-              isSpeakingRef.current = false;
-              isQueryingRef.current = false;
-              if (activeSessionRef.current && !isStoppingRef.current) {
-                setSpeaker('user');
-              }
+            const onComplete = () => {
+              currentAudioRef.current = null;
+              setTimeout(() => {
+                isSpeakingRef.current = false;
+                isQueryingRef.current = false;
+                if (activeSessionRef.current && !isStoppingRef.current) {
+                  setSpeaker('user');
+                  setLiveTranscript('');
+                  startListening();
+                }
+              }, 350);
             };
 
-            audio.onerror = () => {
-              isSpeakingRef.current = false;
-              isQueryingRef.current = false;
-              if (activeSessionRef.current && !isStoppingRef.current) {
-                setSpeaker('user');
-              }
-            };
+            audio.onended = onComplete;
+            audio.onerror = onComplete;
 
             await audio.play();
             playedAudio = true;
@@ -543,6 +547,14 @@ function App() {
             speaker={speaker} 
             volumeLevel={volumeLevel} 
             onEndCall={endCall}
+            onInterrupt={() => {
+              stopRileySpeech();
+              isSpeakingRef.current = false;
+              isQueryingRef.current = false;
+              setSpeaker('user');
+              setLiveTranscript('');
+              startListening();
+            }}
             transcript={liveTranscript}
             aiResponse={aiResponseText}
             isProcessing={isProcessing}
