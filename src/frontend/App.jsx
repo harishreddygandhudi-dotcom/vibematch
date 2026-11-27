@@ -72,7 +72,7 @@ const StepCard = ({ title, img, desc, num, accent }) => (
 );
 
 /* ── VOICE INTERFACE ───────────────────────────────── */
-function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing, currentLang, onChangeLang }) {
+function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
   return (
@@ -89,17 +89,17 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcr
           <div className="flex items-center justify-center gap-2 mb-2">
             <span className={`w-2.5 h-2.5 rounded-full ${isUser ? 'bg-cyan-400 animate-ping' : 'bg-purple-500 animate-pulse'}`} />
             <p className="text-[11px] font-black uppercase tracking-[0.4em] text-purple-400">
-              {isUser ? 'Listening to You (Ask doubts / Speak in any language)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
+              {isUser ? 'Listening to You (Ask any career doubt • Live)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
             </p>
           </div>
           <h2 className="text-3xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
           <p className="text-white/50 text-xs mt-1 font-medium">
-            Connected: <span className="text-white font-bold">{studentName || 'Student'}</span> • Studio Neural Audio
+            AI Career Advisor for <span className="text-white font-bold">{studentName || 'Student'}</span> • Multilingual Voice
           </p>
         </div>
 
         {/* Live Audio Visualizer Bars */}
-        <div className="flex items-end justify-center gap-1.5 h-12 w-full max-w-xs">
+        <div className="flex items-end justify-center gap-1.5 h-14 w-full max-w-xs">
           {[...Array(24)].map((_, i) => (
             <motion.div
               key={i}
@@ -110,33 +110,8 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcr
           ))}
         </div>
 
-        {/* Language Selection Pills */}
-        <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
-          {[
-            { code: 'te-IN', label: 'తెలుగు (Telugu)' },
-            { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
-            { code: 'en-IN', label: 'English' },
-            { code: 'ml-IN', label: 'മലയാളം (Malayalam)' },
-            { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)' },
-            { code: 'ta-IN', label: 'தமிழ் (Tamil)' },
-          ].map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => onChangeLang(l.code)}
-              className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all border ${
-                currentLang === l.code
-                  ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.5)]'
-                  : 'bg-white/5 text-white/50 border-white/10 hover:text-white hover:bg-white/10'
-              }`}
-            >
-              {l.label}
-            </button>
-          ))}
-        </div>
-
         {/* Live Conversation Transcript Box */}
-        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-4 text-left text-xs max-h-36 overflow-y-auto space-y-2 backdrop-blur-xl shadow-2xl">
+        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-5 text-left text-xs max-h-40 overflow-y-auto space-y-2.5 backdrop-blur-xl shadow-2xl">
           {transcript && (
             <div className="text-cyan-300">
               <span className="font-bold text-cyan-400 uppercase tracking-wider text-[10px]">You: </span>
@@ -144,14 +119,14 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcr
             </div>
           )}
           {aiResponse && (
-            <div className="text-white/95">
+            <div className="text-white/95 leading-relaxed font-medium">
               <span className="font-bold text-purple-400 uppercase tracking-wider text-[10px]">Riley: </span>
               {aiResponse}
             </div>
           )}
           {!transcript && !aiResponse && (
             <div className="text-white/40 italic text-center py-2">
-              Speak naturally in Telugu, Hindi, Malayalam, English, or any language... You can interrupt Riley anytime!
+              Speak naturally in Telugu, Hindi, English, or your mother tongue. Ask doubts or share your goals anytime!
             </div>
           )}
         </div>
@@ -413,59 +388,67 @@ function App() {
     setSpeaker('ai');
 
     const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
-    const promptSystem = `You are Riley, an authentic, lively, and warm human career counselor. The student is named ${firstName}.
-CRITICAL INSTRUCTIONS:
-1. ALWAYS reply in the EXACT SAME LANGUAGE and SCRIPT that the student spoke:
-   - If the student speaks Telugu (or Romanized Telugu), reply in TELUGU SCRIPT (తెలుగు) with natural, sweet native Telugu phrasing!
-   - If the student speaks Hindi, reply in HINDI SCRIPT (हिन्दी)!
-   - If the student speaks Malayalam, reply in MALAYALAM SCRIPT (മലയാളം)!
-   - If the student speaks English, reply in natural conversational English!
-2. Answer their question or doubt directly in 1 or 2 concise, snappy sentences.
-3. Sound like a real, supportive human counselor on a live phone call.`;
-
     let reply = '';
-    // Query Ollama local model
+    let playedAudio = false;
+
+    // 1. Query dedicated AI Career Counselor & Neural Voice Engine
     try {
-      const response = await fetch('/api/ollama/api/generate', {
+      const res = await fetch('/api/counselor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: 'qwen2.5:0.5b',
-          system: promptSystem,
-          prompt: `Student: ${userText}\nRiley:`,
-          stream: false
+          user_text: userText,
+          student_name: firstName,
+          student_study: studentStudy
         })
       });
-      if (response.ok) {
-        const data = await response.json();
-        reply = data.response?.trim();
+
+      if (res.ok) {
+        const data = await res.json();
+        if (data.reply_text) {
+          reply = data.reply_text;
+          setAiResponseText(reply);
+          setIsProcessing(false);
+
+          if (data.audio_base64) {
+            stopRileySpeech();
+            const audio = new Audio("data:audio/mpeg;base64," + data.audio_base64);
+            currentAudioRef.current = audio;
+            isSpeakingRef.current = true;
+            setSpeaker('ai');
+
+            audio.onended = () => {
+              isSpeakingRef.current = false;
+              if (activeSessionRef.current && !isStoppingRef.current) {
+                setSpeaker('user');
+              }
+            };
+
+            audio.onerror = () => {
+              isSpeakingRef.current = false;
+              if (activeSessionRef.current && !isStoppingRef.current) {
+                setSpeaker('user');
+              }
+            };
+
+            await audio.play();
+            playedAudio = true;
+          }
+        }
       }
     } catch (e) {
-      try {
-        const res2 = await fetch('http://127.0.0.1:11434/api/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            model: 'qwen2.5:0.5b',
-            system: promptSystem,
-            prompt: `Student: ${userText}\nRiley:`,
-            stream: false
-          })
-        });
-        if (res2.ok) {
-          const data2 = await res2.json();
-          reply = data2.response?.trim();
-        }
-      } catch (err){}
+      console.warn("Counselor service offline, falling back to local heuristic:", e);
     }
 
     if (!reply) {
       reply = getSmartMultilingualReply(userText, firstName);
+      setAiResponseText(reply);
+      setIsProcessing(false);
     }
 
-    setIsProcessing(false);
-    setAiResponseText(reply);
-    await speakRiley(reply);
+    if (!playedAudio) {
+      await speakRiley(reply);
+    }
   };
 
   const startCall = async () => {
@@ -489,9 +472,9 @@ CRITICAL INSTRUCTIONS:
     setCallActive(true);
     setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
     // Natural greeting tailored to student
-    const greeting = `హాయ్ ${firstName}! నేను మీ కెరీర్ కౌన్సెలర్ రాలీని. మీకు ఏ సబ్జెక్ట్స్ లేదా స్కిల్స్ అంటే ఎక్కువ ఇష్టం?`;
+    const greeting = `నమస్తే ${firstName} గారు! నేను మీ AI కెరీర్ కౌన్సెలర్ రాలీని. మీరు ప్రస్తుతం ఏం చదువుతున్నారు? మీకు ఏ ఫీల్డ్‌లో ఆసక్తి ఉందో నాతో చెప్పండి!`;
     setAiResponseText(greeting);
 
     // Start listening immediately for user interruptions/questions
@@ -545,15 +528,6 @@ CRITICAL INSTRUCTIONS:
     return <Contact setCurrentView={setCurrentView} />;
   }
 
-  const handleLanguageChange = (newLang) => {
-    setSelectedLang(newLang);
-    if (recognitionRef.current) {
-      try {
-        recognitionRef.current.lang = newLang;
-      } catch(e){}
-    }
-  };
-
   return (
     <div onMouseMove={handleMouseMove} className="min-h-screen bg-[#010101] text-white font-sans selection:bg-purple-500/40 overflow-x-hidden relative">
       <motion.div className="pointer-events-none fixed inset-0 z-30" style={{ background: backgroundGlow }} />
@@ -567,8 +541,6 @@ CRITICAL INSTRUCTIONS:
             transcript={liveTranscript}
             aiResponse={aiResponseText}
             isProcessing={isProcessing}
-            currentLang={selectedLang}
-            onChangeLang={handleLanguageChange}
           />
         )}
       </AnimatePresence>
