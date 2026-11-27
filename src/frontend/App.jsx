@@ -170,6 +170,7 @@ function App() {
   const currentAudioRef = useRef(null);
   const silenceTimerRef = useRef(null);
   const isQueryingRef = useRef(false);
+  const lastSpokenTextRef = useRef('');
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -197,23 +198,35 @@ function App() {
 
   const getSmartMultilingualReply = (userText, firstName) => {
     const lower = userText.toLowerCase();
-    // 1. Greetings
-    if (lower.includes('hello') || lower.includes('hi') || lower.includes('హలో') || lower.includes('హాయ్') || lower.includes('నమస్తే')) {
-      return `నమస్తే ${firstName} గారు! నేను మీ పర్సనల్ AI కెరీర్ గైడ్ రాలీని. చదువు సంగతి కాసేపు పక్కన పెడితే... మీ ఖాళీ సమయంలో మీకు ఏ హాబీస్ అంటే ఇష్టం? గేమింగ్, రీల్స్/వీడియో ఎడిటింగ్, లేదా కొత్త టెక్నాలజీలు ఎక్స్‌ప్లోర్ చేయడమా?`;
+    const isTe = /[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali)\b/i.test(lower);
+    const isHi = /[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai)\b/i.test(lower);
+
+    // Phase 1: Gaming / Film / Tech / Trading / Design
+    if (lower.includes('game') || lower.includes('gaming') || lower.includes('గేమింగ్')) {
+      if (isTe) return `చాలా అద్భుతం ${firstName}! మీ హాబీ గేమింగ్ ఆధారంగా మీకు సరిపోయే కోర్స్: BSc in Game Design & Unreal Engine Development. దీనికి ప్రపంచవ్యాప్తంగా 18-24 LPA ప్యాకేజీ ఉంది! మీ సంవత్సర బడ్జెట్ ఎంత, మరియు బెంగళూరు లేదా ముంబై లాంటి నగరాల్లోనా లేక UK/USA లాంటి విదేశాల్లో చదవాలనుకుంటున్నారా?`;
+      return `Awesome vibe ${firstName}! Based on your passion for gaming, the exact course tailored for you is: BSc in Game Design & Unreal Engine Development. It has a stellar 18+ LPA starting package! What is your rough annual budget, and would you like to study in cities like Bangalore/Mumbai, or abroad like the UK or USA?`;
     }
-    // 2. Gaming / Video
-    if (lower.includes('game') || lower.includes('gaming') || lower.includes('వీడియో') || lower.includes('గేమింగ్')) {
-      return `చాలా అద్భుతం ${firstName}! గేమింగ్ అంటే చాలామంది కేవలం టైమ్‌పాస్ అనుకుంటారు. కానీ గేమింగ్ మైండ్‌సెట్ ఉన్నవారికి Game Development, Unreal Engine 3D Design, మరియు Game Logic Programming లో నెలకు లక్షల్లో ప్యాకేజీలు ఉంటాయి! మీకు గేమ్స్ ఆడటం మాత్రమే ఇష్టమా లేక గేమ్స్ ఎలా కోడ్ చేస్తారో తెలుసుకోవాలనుందా?`;
+    if (lower.includes('film') || lower.includes('video') || lower.includes('editing') || lower.includes('వీడియో')) {
+      if (isTe) return `క్రియేటివిటీ అనేది సూపర్ పవర్ ${firstName}! మీకు సరిపోయే కోర్స్: BSc in Virtual Production & Digital Cinematography (16-22 LPA ప్యాకేజీ). మీ బడ్జెట్ ఎంత, మరియు ఎక్కడ చదవాలనుకుంటున్నారు—ఇండియాలోనా లేక abroad లోనా?`;
+      return `Creativity is a superpower ${firstName}! The perfect emerging course for you is: BSc in Virtual Production & Digital Cinematography (16-22 LPA package). What is your annual tuition budget, and where do you prefer to study—India or abroad?`;
     }
-    // 3. Creative / Art
-    if (lower.includes('art') || lower.includes('design') || lower.includes('editing') || lower.includes('డిజైన్')) {
-      return `క్రియేటివిటీ అనేది ఒక సూపర్ పవర్ ${firstName}! మీ విజువల్ ఆర్ట్ మరియు ఎడిటింగ్ నైపుణ్యాలకు UI/UX డిజైన్, మోషన్ గ్రాఫిక్స్, మరియు AI మీడియాలో విపరీతమైన డిమాండ్ ఉంది. ఇందులో పెద్దగా మ్యాథ్స్ అవసరం లేకుండానే హై-శాలరీ సాధించవచ్చు. మీకు మొబైల్ యాప్ డిజైన్స్ చేయడం ఇష్టమా లేక యానిమేషన్ ఇష్టమా?`;
+    if (lower.includes('code') || lower.includes('tech') || lower.includes('computer') || lower.includes('కోడింగ్')) {
+      if (isTe) return `ఎక్సలెంట్ ఛాయిస్ ${firstName}! మీకోసం హై-డిమాండ్ కోర్స్: B.Tech in Applied AI Architecture & Cloud Engineering (20-30 LPA ప్యాకేజీ). మీ ట్యూషన్ బడ్జెట్ ఎంత, మరియు ఎక్కడ చదవాలనుకుంటున్నారు?`;
+      return `Brilliant path ${firstName}! Your match is: B.Tech in Applied AI Architecture & Cloud Engineering (20-30 LPA package). What is your tuition budget per year, and which location do you prefer?`;
     }
-    // 4. Tech / Coding
-    if (lower.includes('code') || lower.includes('ai') || lower.includes('software') || lower.includes('కోడింగ్')) {
-      return `చాలా మంచి నిర్ణయం ${firstName}! కోడింగ్ పట్ల మీకు సహజమైన ఆసక్తి ఉంటే, AI ప్రాంప్ట్ ఇంజనీరింగ్ మరియు ఫుల్‌స్టాక్ డెవలప్‌మెంట్‌లో గ్లోబల్ అవకాశాలు ఉన్నాయి. మీరు ప్రాక్టికల్ గా చిన్న చిన్న వెబ్‌సైట్స్ లేదా యాప్స్ తయారు చేయడం ప్రారంభించారా?`;
+    // Phase 2: Budget & Location response -> Colleges, Fees, Visa & Packages
+    if (lower.includes('lakh') || lower.includes('budget') || lower.includes('bangalore') || lower.includes('uk') || lower.includes('usa') || lower.includes('germany') || lower.includes('ముంబై') || lower.includes('బెంగళూరు') || lower.includes('బడ్జెట్')) {
+      const isAbroad = lower.includes('uk') || lower.includes('usa') || lower.includes('germany') || lower.includes('abroad');
+      if (isAbroad) {
+        if (isTe) return `మీ బడ్జెట్ మరియు ఛాయిస్ ఆధారంగా విదేశాల్లో బెస్ట్ యూనివర్సిటీలు: Staffordshire University (UK) & Teesside. ఫీజు సుమారు £14,000/year, వీసా లివింగ్ ఫండ్స్ £9,207 + 2 సంవత్సరాల వర్క్ పర్మిట్. సగటు ప్యాకేజీ ₹45 Lakhs! మా VibeMatch టీమ్ డైరెక్ట్‌గా అడ్మిషన్స్ మరియు వీసా పూర్తిచేస్తుంది. మీ ఇంట్లో పేరెంట్స్ ఈ కోర్స్‌కి సపోర్ట్ చేస్తున్నారా?`;
+        return `Based on your budget and preference for abroad, the top universities are Staffordshire University & Teesside (UK). Tuition is roughly £14,000/year, UK student visa requires £9,207 living funds + 2-year post-study work visa. Average graduate package is ₹45 Lakhs CTC! Our VibeMatch team handles direct university admissions and visa processing. Are your parents supportive of this path?`;
+      }
+      if (isTe) return `మీ బడ్జెట్ ఆధారంగా ఇండియాలో బెస్ట్ కాలేజీలు: Jain University (Bangalore) & Seamedu (Mumbai). ఫీజు సంవత్సరానికి ₹4.5 Lakhs, సగటు ప్యాకేజీ 14-20 LPA! మా VibeMatch టీమ్ నేరుగా అడ్మిషన్స్ డెస్క్‌తో మాట్లాడి సీట్ కన్ఫర్మ్ చేస్తుంది. మీ ఇంట్లో పేరెంట్స్ దీనికి సపోర్ట్ చేస్తున్నారా?`;
+      return `Based on your budget, the top institutions in India are Jain University (Bangalore) & Seamedu (Mumbai). Tuition is ₹4.5 Lakhs/year with 14-20 LPA average package! Our VibeMatch team connects directly with university admissions to secure your seat. Are your parents supportive of this path?`;
     }
-    return `చాలా ఆసక్తికరమైన సమాధానం ${firstName} గారు! మీ ఆసక్తుల ఆధారంగా భవిష్యత్తులో అత్యధిక అవకాశాలు ఉన్న కెరీర్ రోడ్‌మ్యాప్‌ను నేను తయారుచేస్తాను. మీకు టెక్నాలజీ రంగం ఇష్టమా లేక క్రియేటివ్ రంగం ఇష్టమా?`;
+    // Phase 3: Parents & Wrap up
+    if (isTe) return `ఏమాత్రం కంగారు పడకండి ${firstName}! మా సీనియర్ అడ్మిషన్స్ కన్సల్టెంట్స్ డైరెక్ట్‌గా మీ పేరెంట్స్‌తో మాట్లాడి హై-శాలరీ రికార్డులను వివరిస్తారు మరియు మీ అడ్మిషన్ ప్రాసెస్ పూర్తిచేస్తారు. ఆల్ ది వెరీ బెస్ట్!`;
+    return `Don't worry at all ${firstName}! Our Senior Admissions Consultants will connect directly with your family to present the stellar placement records and lock in your direct admission. Your profile is officially initiated with our admissions desk!`;
   };
 
   const stopRileySpeech = () => {
@@ -230,81 +243,44 @@ function App() {
     isSpeakingRef.current = false;
   };
 
-  const speakRiley = async (text) => {
+  const speakRiley = (text) => {
     if (isStoppingRef.current) return;
-
-    // Immediately stop mic listening while Riley is talking to prevent acoustic feedback
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch(e){}
-    }
-    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
 
     stopRileySpeech();
     isSpeakingRef.current = true;
+    lastSpokenTextRef.current = text;
     setSpeaker('ai');
 
-    const onPlaybackComplete = () => {
-      currentAudioRef.current = null;
-      // 350ms buffer for room reverb to decay before mic opens
-      setTimeout(() => {
-        isSpeakingRef.current = false;
-        if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
-          setLiveTranscript('');
-          startListening();
-        }
-      }, 350);
-    };
-
-    // Attempt high-quality native neural TTS server first (edge-tts on port 8002)
-    let playedNeuralAudio = false;
-    try {
-      const ttsRes = await fetch('/api/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text })
-      });
-
-      if (ttsRes.ok) {
-        const audioBlob = await ttsRes.blob();
-        if (audioBlob.size > 200) {
-          const audioUrl = URL.createObjectURL(audioBlob);
-          const audio = new Audio(audioUrl);
-          currentAudioRef.current = audio;
-
-          audio.onended = onPlaybackComplete;
-          audio.onerror = onPlaybackComplete;
-
-          await audio.play();
-          playedNeuralAudio = true;
-        }
-      }
-    } catch (err) {
-      console.warn("Neural TTS server offline, using browser voice fallback:", err);
-    }
-
-    if (playedNeuralAudio) return;
-
-    // Fallback: Browser Web SpeechSynthesis
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       if (/[\u0C00-\u0C7F]/.test(text)) utterance.lang = 'te-IN';
       else if (/[\u0900-\u097F]/.test(text)) utterance.lang = 'hi-IN';
-      else if (/[\u0D00-\u0D7F]/.test(text)) utterance.lang = 'ml-IN';
       else utterance.lang = 'en-IN';
 
       const voices = window.speechSynthesis.getVoices();
       let preferred = voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
       if (!preferred) {
-        preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Female'));
+        preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Female') || v.name.includes('India'));
       }
       if (preferred) utterance.voice = preferred;
 
-      utterance.rate = 1.0;
-      utterance.pitch = 1.05;
+      utterance.rate = 1.05;
+      utterance.pitch = 1.02;
 
-      utterance.onend = onPlaybackComplete;
-      utterance.onerror = onPlaybackComplete;
+      utterance.onend = () => {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+        }
+      };
+
+      utterance.onerror = () => {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+        }
+      };
 
       window.speechSynthesis.speak(utterance);
     }
@@ -312,7 +288,7 @@ function App() {
 
   const startListening = () => {
     if (typeof window === 'undefined') return;
-    if (!activeSessionRef.current || isStoppingRef.current || isSpeakingRef.current) return;
+    if (!activeSessionRef.current || isStoppingRef.current) return;
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) return;
@@ -330,11 +306,6 @@ function App() {
     let currentFinal = '';
 
     recognition.onresult = (event) => {
-      // 🌟 ACOUSTIC FEEDBACK PREVENTION: Ignore any mic input if Riley is currently speaking!
-      if (isSpeakingRef.current) {
-        return;
-      }
-
       let interim = '';
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         if (event.results[i].isFinal) {
@@ -346,29 +317,39 @@ function App() {
 
       const activeText = (currentFinal + " " + interim).trim();
       if (activeText.length > 0) {
+        // 🌟 LIVE INTERRUPTION & ECHO SUPPRESSION:
+        // If Riley is speaking and the sound matches Riley's speech, ignore as speaker bleed!
+        if (isSpeakingRef.current) {
+          const lastRiley = (lastSpokenTextRef.current || '').toLowerCase();
+          if (lastRiley.includes(activeText.toLowerCase()) || activeText.length < 3) {
+            return;
+          }
+          // User spoke something DIFFERENT while Riley was speaking: INTERRUPT RILEY!
+          stopRileySpeech();
+          setSpeaker('user');
+        }
+
         setLiveTranscript(activeText);
 
-        // 🌟 AUTOMATIC SPEECH COMPLETION TRIGGER
-        // When user pauses for 1 second, automatically deliver response!
+        // When user finishes thought and pauses for 900ms, respond immediately!
         if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = setTimeout(() => {
-          if (activeText.length > 1 && !isQueryingRef.current && !isSpeakingRef.current) {
+          if (activeText.length > 1 && !isQueryingRef.current) {
             currentFinal = '';
             handleUserSpeech(activeText);
           }
-        }, 1100);
+        }, 900);
       }
     };
 
     recognition.onend = () => {
-      if (activeSessionRef.current && !isStoppingRef.current && !isSpeakingRef.current) {
-        // Keep listening continuously
+      if (activeSessionRef.current && !isStoppingRef.current) {
         try { recognition.start(); } catch(e){}
       }
     };
 
     recognition.onerror = (err) => {
-      if (activeSessionRef.current && !isStoppingRef.current && !isSpeakingRef.current) {
+      if (activeSessionRef.current && !isStoppingRef.current) {
         setTimeout(() => {
           try { recognition.start(); } catch(e){}
         }, 400);
@@ -386,17 +367,9 @@ function App() {
     setIsProcessing(true);
     setSpeaker('ai');
 
-    // Immediately stop mic recognition while processing & before speaking
-    if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch(e){}
-    }
-    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
     let reply = '';
-    let playedAudio = false;
 
-    // 1. Query dedicated AI Career Counselor & Neural Voice Engine
     try {
       const res = await fetch('/api/counselor', {
         method: 'POST',
@@ -412,51 +385,20 @@ function App() {
         const data = await res.json();
         if (data.reply_text) {
           reply = data.reply_text;
-          setAiResponseText(reply);
-          setIsProcessing(false);
-
-          if (data.audio_base64) {
-            stopRileySpeech();
-            const audio = new Audio("data:audio/mpeg;base64," + data.audio_base64);
-            currentAudioRef.current = audio;
-            isSpeakingRef.current = true;
-            setSpeaker('ai');
-
-            const onComplete = () => {
-              currentAudioRef.current = null;
-              setTimeout(() => {
-                isSpeakingRef.current = false;
-                isQueryingRef.current = false;
-                if (activeSessionRef.current && !isStoppingRef.current) {
-                  setSpeaker('user');
-                  setLiveTranscript('');
-                  startListening();
-                }
-              }, 350);
-            };
-
-            audio.onended = onComplete;
-            audio.onerror = onComplete;
-
-            await audio.play();
-            playedAudio = true;
-          }
         }
       }
     } catch (e) {
-      console.warn("Counselor service offline, falling back to local heuristic:", e);
+      console.warn("Counselor server offline, using local fallback:", e);
     }
 
     if (!reply) {
       reply = getSmartMultilingualReply(userText, firstName);
-      setAiResponseText(reply);
-      setIsProcessing(false);
     }
 
-    if (!playedAudio) {
-      await speakRiley(reply);
-      isQueryingRef.current = false;
-    }
+    setAiResponseText(reply);
+    setIsProcessing(false);
+    isQueryingRef.current = false;
+    speakRiley(reply);
   };
 
   const startCall = async () => {
@@ -481,12 +423,11 @@ function App() {
     setCallActive(true);
     setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'హరీష్';
-    // Natural pro career mentor greeting asking about hobbies first
-    const greeting = `నమస్తే ${firstName} గారు! నేను మీ పర్సనల్ AI కెరీర్ గైడ్ రాలీని. చదువు మరియు మార్కుల సంగతి కాసేపు పక్కన పెడితే... మీ ఖాళీ సమయంలో మీకు ఏ హాబీస్ అంటే ఎక్కువ ఇష్టం? ఉదాహరణకు గేమింగ్, వీడియోలు తీయడం, డిజైనింగ్, లేదా కంప్యూటర్స్ తో ప్రయోగాలు చేయడమా?`;
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
+    // Riley starts speaking in English first, introducing as Senior Admissions Architect & asking about hobbies
+    const greeting = `Hi ${firstName}! I'm Riley, Senior Admissions Architect at VibeMatch. Think of me as your personal career and college guide. Before we talk about universities, I want to know who you are. What is that one hobby or thing you do for hours without getting bored? Is it gaming, filmmaking, trading, coding, or building things?`;
     setAiResponseText(greeting);
 
-    // Start listening immediately for user interruptions/questions
     startListening();
 
     if (volumeInterval.current) clearInterval(volumeInterval.current);
@@ -496,7 +437,7 @@ function App() {
 
     setTimeout(() => {
       speakRiley(greeting);
-    }, 300);
+    }, 200);
   };
 
   const endCall = async () => {
