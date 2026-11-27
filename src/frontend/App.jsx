@@ -72,46 +72,71 @@ const StepCard = ({ title, img, desc, num, accent }) => (
 );
 
 /* ── VOICE INTERFACE ───────────────────────────────── */
-function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing }) {
+function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcript, aiResponse, isProcessing, currentLang, onChangeLang }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#010101] overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.18),transparent_70%)]" />
-      <div className="relative z-10 flex flex-col items-center gap-8 text-center max-w-xl px-6 w-full">
-        <div className="relative w-32 h-32 flex items-center justify-center">
+      <div className="relative z-10 flex flex-col items-center gap-6 text-center max-w-xl px-6 w-full">
+        <div className="relative w-28 h-28 flex items-center justify-center">
           <motion.div animate={{ scale: isAI ? [1, 1.35, 1] : [1, 1.1, 1], opacity: [0.35, 0.15, 0.35] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-purple-500 rounded-full blur-[80px]" />
-          <div className="relative w-24 h-24 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl">
-            {isUser ? <Mic className="w-10 h-10 text-cyan-400 animate-pulse" /> : <Bot className="w-10 h-10 text-purple-400" />}
+          <div className="relative w-20 h-20 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl">
+            {isUser ? <Mic className="w-9 h-9 text-cyan-400 animate-pulse" /> : <Bot className="w-9 h-9 text-purple-400" />}
           </div>
         </div>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-3">
+          <div className="flex items-center justify-center gap-2 mb-2">
             <span className={`w-2.5 h-2.5 rounded-full ${isUser ? 'bg-cyan-400 animate-ping' : 'bg-purple-500 animate-pulse'}`} />
             <p className="text-[11px] font-black uppercase tracking-[0.4em] text-purple-400">
-              {isUser ? 'Listening to You (Speak in English, Telugu, Hindi...)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
+              {isUser ? 'Listening to You (Ask doubts / Speak in any language)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking'}
             </p>
           </div>
-          <h2 className="text-4xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
+          <h2 className="text-3xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
           <p className="text-white/50 text-xs mt-1 font-medium">
-            Connected: <span className="text-white font-bold">{studentName || 'Student'}</span> • Multilingual Live Audio
+            Connected: <span className="text-white font-bold">{studentName || 'Student'}</span> • Studio Neural Audio
           </p>
         </div>
 
         {/* Live Audio Visualizer Bars */}
-        <div className="flex items-end justify-center gap-1.5 h-16 w-full max-w-xs">
+        <div className="flex items-end justify-center gap-1.5 h-12 w-full max-w-xs">
           {[...Array(24)].map((_, i) => (
             <motion.div
               key={i}
-              animate={{ height: Math.max(8, volumeLevel * 60 * (0.3 + 0.7 * Math.sin(i * 0.4))) }}
+              animate={{ height: Math.max(8, volumeLevel * 50 * (0.3 + 0.7 * Math.sin(i * 0.4))) }}
               transition={{ ease: "linear", duration: 0.1 }}
               className={`w-1 rounded-full ${isAI ? 'bg-gradient-to-t from-purple-600 to-purple-400' : 'bg-gradient-to-t from-cyan-500 to-cyan-300'}`}
             />
           ))}
         </div>
 
+        {/* Language Selection Pills */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 w-full">
+          {[
+            { code: 'te-IN', label: 'తెలుగు (Telugu)' },
+            { code: 'hi-IN', label: 'हिन्दी (Hindi)' },
+            { code: 'en-IN', label: 'English' },
+            { code: 'ml-IN', label: 'മലയാളം (Malayalam)' },
+            { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)' },
+            { code: 'ta-IN', label: 'தமிழ் (Tamil)' },
+          ].map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => onChangeLang(l.code)}
+              className={`px-3 py-1 rounded-full text-[10px] font-bold transition-all border ${
+                currentLang === l.code
+                  ? 'bg-purple-600 text-white border-purple-400 shadow-[0_0_12px_rgba(168,85,247,0.5)]'
+                  : 'bg-white/5 text-white/50 border-white/10 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
+
         {/* Live Conversation Transcript Box */}
-        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-5 text-left text-xs max-h-36 overflow-y-auto space-y-2 backdrop-blur-xl shadow-2xl">
+        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-4 text-left text-xs max-h-36 overflow-y-auto space-y-2 backdrop-blur-xl shadow-2xl">
           {transcript && (
             <div className="text-cyan-300">
               <span className="font-bold text-cyan-400 uppercase tracking-wider text-[10px]">You: </span>
@@ -126,12 +151,12 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, transcr
           )}
           {!transcript && !aiResponse && (
             <div className="text-white/40 italic text-center py-2">
-              Speak naturally in Telugu, Hindi, Malayalam, English, or any language...
+              Speak naturally in Telugu, Hindi, Malayalam, English, or any language... You can interrupt Riley anytime!
             </div>
           )}
         </div>
 
-        <button onClick={onEndCall} className="px-10 py-4 bg-white text-black font-black rounded-full hover:scale-105 active:scale-95 transition-all shadow-2xl uppercase tracking-wider italic text-xs flex items-center gap-2">
+        <button onClick={onEndCall} className="px-10 py-3.5 bg-white text-black font-black rounded-full hover:scale-105 active:scale-95 transition-all shadow-2xl uppercase tracking-wider italic text-xs flex items-center gap-2">
           <PhoneOff className="w-4 h-4" /> End Session & Unlock Magazine
         </button>
       </div>
@@ -159,6 +184,7 @@ function App() {
   const [liveTranscript, setLiveTranscript] = useState('');
   const [aiResponseText, setAiResponseText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [selectedLang, setSelectedLang] = useState('te-IN');
   const recognitionRef = useRef(null);
   const isSpeakingRef = useRef(false);
   const activeSessionRef = useRef(false);
@@ -327,7 +353,7 @@ function App() {
     recognitionRef.current = recognition;
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-IN'; // Highly flexible for Indian languages and English
+    recognition.lang = selectedLang || 'te-IN';
 
     let lastSpeechTimestamp = Date.now();
     let currentFinal = '';
@@ -519,6 +545,15 @@ CRITICAL INSTRUCTIONS:
     return <Contact setCurrentView={setCurrentView} />;
   }
 
+  const handleLanguageChange = (newLang) => {
+    setSelectedLang(newLang);
+    if (recognitionRef.current) {
+      try {
+        recognitionRef.current.lang = newLang;
+      } catch(e){}
+    }
+  };
+
   return (
     <div onMouseMove={handleMouseMove} className="min-h-screen bg-[#010101] text-white font-sans selection:bg-purple-500/40 overflow-x-hidden relative">
       <motion.div className="pointer-events-none fixed inset-0 z-30" style={{ background: backgroundGlow }} />
@@ -532,6 +567,8 @@ CRITICAL INSTRUCTIONS:
             transcript={liveTranscript}
             aiResponse={aiResponseText}
             isProcessing={isProcessing}
+            currentLang={selectedLang}
+            onChangeLang={handleLanguageChange}
           />
         )}
       </AnimatePresence>

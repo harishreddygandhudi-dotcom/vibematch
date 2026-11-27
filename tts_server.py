@@ -15,23 +15,29 @@ def detect_voice(text, requested_lang=None):
         if 'ta' in req: return 'ta-IN-PallaviNeural'
         if 'bn' in req: return 'bn-IN-TanishaaNeural'
         if 'gu' in req: return 'gu-IN-DhwaniNeural'
+        if 'mr' in req: return 'mr-IN-AarohiNeural'
+        if 'pa' in req: return 'pa-IN-OjasNeural'
+        if 'ur' in req: return 'ur-IN-GulNeural'
 
     # Auto detect by unicode script or keywords
-    if re.search(r'[\u0C00-\u0C7F]', text) or re.search(r'\b(naku|nenu|ante|istam|enti|cheyali|bagundi|chala|garu|eppudu)\b', text, re.I):
+    if re.search(r'[\u0C00-\u0C7F]', text) or re.search(r'\b(naku|nenu|ante|istam|enti|cheyali|bagundi|chala|garu|eppudu|telugu)\b', text, re.I):
         return 'te-IN-ShrutiNeural'
-    if re.search(r'[\u0900-\u097F]', text) or re.search(r'\b(mujhe|mera|pasand|hai|kya|karna|accha|kaise|batao)\b', text, re.I):
+    if re.search(r'[\u0900-\u097F]', text) or re.search(r'\b(mujhe|mera|pasand|hai|kya|karna|accha|kaise|batao|hindi)\b', text, re.I):
         return 'hi-IN-SwaraNeural'
-    if re.search(r'[\u0D00-\u0D7F]', text) or re.search(r'\b(enikku|aanu|ishtam|cheyyan|engane)\b', text, re.I):
+    if re.search(r'[\u0D00-\u0D7F]', text) or re.search(r'\b(enikku|aanu|ishtam|cheyyan|engane|malayalam)\b', text, re.I):
         return 'ml-IN-SobhanaNeural'
-    if re.search(r'[\u0C80-\u0CFF]', text) or re.search(r'\b(nanage|beku|hege|kannada)\b', text, re.I):
+    if re.search(r'[\u0C80-\u0CFF]', text) or re.search(r'\b(nanage|beku|hege|kannada|housdu)\b', text, re.I):
         return 'kn-IN-SapnaNeural'
-    if re.search(r'[\u0B80-\u0BFF]', text) or re.search(r'\b(enakku|epdi|tamil)\b', text, re.I):
+    if re.search(r'[\u0B80-\u0BFF]', text) or re.search(r'\b(enakku|epdi|tamil|vanakkam|pannalam)\b', text, re.I):
         return 'ta-IN-PallaviNeural'
+    if re.search(r'[\u0980-\u09FF]', text):
+        return 'bn-IN-TanishaaNeural'
+    if re.search(r'[\u0A80-\u0AFF]', text):
+        return 'gu-IN-DhwaniNeural'
 
     return 'en-IN-NeerjaExpressiveNeural'
 
 async def handle_tts(request):
-    # Enable CORS
     headers = {
         'Access-Control-Allow-Origin': '*',
         'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
@@ -50,7 +56,7 @@ async def handle_tts(request):
             return web.json_response({'error': 'No text provided'}, status=400, headers=headers)
 
         voice = detect_voice(text, lang)
-        print(f"[TTS Server] Generating audio with voice: {voice} for text: {text[:40]}...")
+        print(f"[TTS Server] Generating neural voice: {voice} for text: {text[:45]}...")
 
         communicate = edge_tts.Communicate(text, voice)
         mp3_fp = io.BytesIO()
@@ -80,7 +86,7 @@ async def main():
     await runner.setup()
     site = web.TCPSite(runner, '127.0.0.1', 8002)
     await site.start()
-    print("[TTS Server] Native Indian Neural Voice Server running on http://127.0.0.1:8002")
+    print("[TTS Server] All-Language Neural Voice Server running on http://127.0.0.1:8002")
 
     while True:
         await asyncio.sleep(3600)
