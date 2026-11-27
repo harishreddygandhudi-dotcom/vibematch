@@ -72,70 +72,49 @@ const StepCard = ({ title, img, desc, num, accent }) => (
 );
 
 /* ── VOICE INTERFACE ───────────────────────────────── */
-function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInterrupt, transcript, aiResponse, isProcessing }) {
+function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInterrupt, isProcessing }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[100] flex items-center justify-center bg-[#010101] overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.18),transparent_70%)]" />
-      <div className="relative z-10 flex flex-col items-center gap-6 text-center max-w-xl px-6 w-full">
+      <div className="relative z-10 flex flex-col items-center gap-8 text-center max-w-xl px-6 w-full">
         <button 
           onClick={isAI ? onInterrupt : undefined}
           title={isAI ? "Click to interrupt Riley" : "Listening..."}
-          className="relative w-28 h-28 flex items-center justify-center group focus:outline-none"
+          className="relative w-32 h-32 flex items-center justify-center group focus:outline-none cursor-pointer"
         >
           <motion.div animate={{ scale: isAI ? [1, 1.35, 1] : [1, 1.1, 1], opacity: [0.35, 0.15, 0.35] }} transition={{ duration: 2, repeat: Infinity }} className="absolute inset-0 bg-purple-500 rounded-full blur-[80px]" />
-          <div className="relative w-20 h-20 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl group-hover:border-purple-400 transition-all cursor-pointer">
-            {isUser ? <Mic className="w-9 h-9 text-cyan-400 animate-pulse" /> : <Bot className="w-9 h-9 text-purple-400" />}
+          <div className="relative w-24 h-24 rounded-full bg-zinc-950 border border-white/10 flex items-center justify-center shadow-2xl group-hover:border-purple-400 transition-all">
+            {isUser ? <Mic className="w-10 h-10 text-cyan-400 animate-pulse" /> : <Bot className="w-10 h-10 text-purple-400" />}
           </div>
         </button>
         <div>
-          <div className="flex items-center justify-center gap-2 mb-2">
+          <div className="flex items-center justify-center gap-2 mb-3">
             <span className={`w-2.5 h-2.5 rounded-full ${isUser ? 'bg-cyan-400 animate-ping' : 'bg-purple-500 animate-pulse'}`} />
-            <p className="text-[11px] font-black uppercase tracking-[0.4em] text-purple-400">
-              {isUser ? 'Listening to You (Speak your answer)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking (Tap orb to interrupt)'}
+            <p className="text-[12px] font-black uppercase tracking-[0.4em] text-purple-400">
+              {isUser ? 'Listening to You (Speak naturally)' : isProcessing ? 'Riley is thinking...' : 'Riley is speaking (Tap orb to interrupt)'}
             </p>
           </div>
-          <h2 className="text-3xl md:text-5xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
-          <p className="text-white/50 text-xs mt-1 font-medium">
-            AI Career Advisor for <span className="text-white font-bold">{studentName || 'Student'}</span> • Multilingual Voice
+          <h2 className="text-4xl md:text-6xl font-black tracking-tighter italic uppercase text-white">Talk to Riley</h2>
+          <p className="text-white/50 text-xs mt-2 font-medium">
+            AI Senior Admissions Architect for <span className="text-white font-bold">{studentName || 'Student'}</span>
           </p>
         </div>
 
         {/* Live Audio Visualizer Bars */}
-        <div className="flex items-end justify-center gap-1.5 h-14 w-full max-w-xs">
+        <div className="flex items-end justify-center gap-2 h-16 w-full max-w-xs my-2">
           {[...Array(24)].map((_, i) => (
             <motion.div
               key={i}
-              animate={{ height: Math.max(8, volumeLevel * 50 * (0.3 + 0.7 * Math.sin(i * 0.4))) }}
+              animate={{ height: Math.max(8, volumeLevel * 55 * (0.3 + 0.7 * Math.sin(i * 0.4))) }}
               transition={{ ease: "linear", duration: 0.1 }}
-              className={`w-1 rounded-full ${isAI ? 'bg-gradient-to-t from-purple-600 to-purple-400' : 'bg-gradient-to-t from-cyan-500 to-cyan-300'}`}
+              className={`w-1.5 rounded-full ${isAI ? 'bg-gradient-to-t from-purple-600 to-purple-400' : 'bg-gradient-to-t from-cyan-500 to-cyan-300'}`}
             />
           ))}
         </div>
 
-        {/* Live Conversation Transcript Box */}
-        <div className="w-full bg-zinc-950/90 border border-white/10 rounded-2xl p-5 text-left text-xs max-h-40 overflow-y-auto space-y-2.5 backdrop-blur-xl shadow-2xl">
-          {transcript && (
-            <div className="text-cyan-300">
-              <span className="font-bold text-cyan-400 uppercase tracking-wider text-[10px]">You: </span>
-              {transcript}
-            </div>
-          )}
-          {aiResponse && (
-            <div className="text-white/95 leading-relaxed font-medium">
-              <span className="font-bold text-purple-400 uppercase tracking-wider text-[10px]">Riley: </span>
-              {aiResponse}
-            </div>
-          )}
-          {!transcript && !aiResponse && (
-            <div className="text-white/40 italic text-center py-2">
-              Speak naturally in Telugu, Hindi, English, or your mother tongue. Ask doubts or share your goals anytime!
-            </div>
-          )}
-        </div>
-
-        <button onClick={onEndCall} className="px-10 py-3.5 bg-white text-black font-black rounded-full hover:scale-105 active:scale-95 transition-all shadow-2xl uppercase tracking-wider italic text-xs flex items-center gap-2">
+        <button onClick={onEndCall} className="px-10 py-4 bg-white text-black font-black rounded-full hover:scale-105 active:scale-95 transition-all shadow-2xl uppercase tracking-wider italic text-xs flex items-center gap-2">
           <PhoneOff className="w-4 h-4" /> End Session & Unlock Magazine
         </button>
       </div>
@@ -243,7 +222,7 @@ function App() {
     isSpeakingRef.current = false;
   };
 
-  const speakRiley = (text) => {
+  const speakRiley = async (text, audioBase64 = null) => {
     if (isStoppingRef.current) return;
 
     stopRileySpeech();
@@ -251,38 +230,36 @@ function App() {
     lastSpokenTextRef.current = text;
     setSpeaker('ai');
 
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      if (/[\u0C00-\u0C7F]/.test(text)) utterance.lang = 'te-IN';
-      else if (/[\u0900-\u097F]/.test(text)) utterance.lang = 'hi-IN';
-      else utterance.lang = 'en-IN';
+    if (audioBase64) {
+      try {
+        const audio = new Audio("data:audio/mpeg;base64," + audioBase64);
+        currentAudioRef.current = audio;
 
-      const voices = window.speechSynthesis.getVoices();
-      let preferred = voices.find(v => v.lang.startsWith(utterance.lang.slice(0, 2)));
-      if (!preferred) {
-        preferred = voices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Female') || v.name.includes('India'));
+        audio.onended = () => {
+          currentAudioRef.current = null;
+          isSpeakingRef.current = false;
+          if (activeSessionRef.current && !isStoppingRef.current) {
+            setSpeaker('user');
+          }
+        };
+
+        audio.onerror = () => {
+          currentAudioRef.current = null;
+          isSpeakingRef.current = false;
+          if (activeSessionRef.current && !isStoppingRef.current) {
+            setSpeaker('user');
+          }
+        };
+
+        await audio.play();
+        return;
+      } catch (e) {
+        console.warn("Audio playback error:", e);
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) {
+          setSpeaker('user');
+        }
       }
-      if (preferred) utterance.voice = preferred;
-
-      utterance.rate = 1.05;
-      utterance.pitch = 1.02;
-
-      utterance.onend = () => {
-        isSpeakingRef.current = false;
-        if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
-        }
-      };
-
-      utterance.onerror = () => {
-        isSpeakingRef.current = false;
-        if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
-        }
-      };
-
-      window.speechSynthesis.speak(utterance);
     }
   };
 
@@ -317,28 +294,24 @@ function App() {
 
       const activeText = (currentFinal + " " + interim).trim();
       if (activeText.length > 0) {
-        // 🌟 LIVE INTERRUPTION & ECHO SUPPRESSION:
-        // If Riley is speaking and the sound matches Riley's speech, ignore as speaker bleed!
-        if (isSpeakingRef.current) {
-          const lastRiley = (lastSpokenTextRef.current || '').toLowerCase();
-          if (lastRiley.includes(activeText.toLowerCase()) || activeText.length < 3) {
-            return;
-          }
-          // User spoke something DIFFERENT while Riley was speaking: INTERRUPT RILEY!
+        // 🌟 LIVE INTERRUPTION:
+        // As soon as user speaks, stop Riley immediately!
+        if (isSpeakingRef.current && currentAudioRef.current) {
           stopRileySpeech();
           setSpeaker('user');
         }
 
         setLiveTranscript(activeText);
 
-        // When user finishes thought and pauses for 900ms, respond immediately!
+        // Debounce timer: wait until user finishes speaking (800ms silence)
         if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
         silenceTimerRef.current = setTimeout(() => {
-          if (activeText.length > 1 && !isQueryingRef.current) {
+          const words = activeText.trim().split(/\s+/).filter(Boolean);
+          if (words.length >= 1 && activeText.length >= 3 && !isQueryingRef.current) {
             currentFinal = '';
             handleUserSpeech(activeText);
           }
-        }, 900);
+        }, 800);
       }
     };
 
@@ -363,12 +336,18 @@ function App() {
 
   const handleUserSpeech = async (userText) => {
     if (isQueryingRef.current || !activeSessionRef.current || isStoppingRef.current) return;
+
+    // Reject accidental one-letter noises like "I", "um", "a"
+    const words = userText.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= 1 && words[0].length < 3) {
+      return;
+    }
+
     isQueryingRef.current = true;
     setIsProcessing(true);
     setSpeaker('ai');
 
     const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
-    let reply = '';
 
     try {
       const res = await fetch('/api/counselor', {
@@ -384,21 +363,21 @@ function App() {
       if (res.ok) {
         const data = await res.json();
         if (data.reply_text) {
-          reply = data.reply_text;
+          setAiResponseText(data.reply_text);
+          setIsProcessing(false);
+          isQueryingRef.current = false;
+          if (data.audio_base64) {
+            await speakRiley(data.reply_text, data.audio_base64);
+          }
+          return;
         }
       }
     } catch (e) {
-      console.warn("Counselor server offline, using local fallback:", e);
+      console.warn("Counselor server error:", e);
     }
 
-    if (!reply) {
-      reply = getSmartMultilingualReply(userText, firstName);
-    }
-
-    setAiResponseText(reply);
     setIsProcessing(false);
     isQueryingRef.current = false;
-    speakRiley(reply);
   };
 
   const startCall = async () => {
@@ -424,10 +403,6 @@ function App() {
     setSpeaker('ai');
 
     const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
-    // Riley starts speaking in English first, introducing as Senior Admissions Architect & asking about hobbies
-    const greeting = `Hi ${firstName}! I'm Riley, Senior Admissions Architect at VibeMatch. Think of me as your personal career and college guide. Before we talk about universities, I want to know who you are. What is that one hobby or thing you do for hours without getting bored? Is it gaming, filmmaking, trading, coding, or building things?`;
-    setAiResponseText(greeting);
-
     startListening();
 
     if (volumeInterval.current) clearInterval(volumeInterval.current);
@@ -435,9 +410,19 @@ function App() {
       setVolumeLevel(Math.random() * 0.7 + 0.3);
     }, 120);
 
-    setTimeout(() => {
-      speakRiley(greeting);
-    }, 200);
+    // Call pre-cached greeting audio for instant 1ms playback
+    try {
+      const res = await fetch(`/api/greeting?name=${encodeURIComponent(firstName)}`);
+      if (res.ok) {
+        const data = await res.json();
+        setAiResponseText(data.reply_text);
+        if (data.audio_base64) {
+          speakRiley(data.reply_text, data.audio_base64);
+        }
+      }
+    } catch(e) {
+      console.warn("Greeting fetch error:", e);
+    }
   };
 
   const endCall = async () => {
@@ -496,8 +481,6 @@ function App() {
               setLiveTranscript('');
               startListening();
             }}
-            transcript={liveTranscript}
-            aiResponse={aiResponseText}
             isProcessing={isProcessing}
           />
         )}

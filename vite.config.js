@@ -8,38 +8,19 @@ export default defineConfig({
     port: 3000,
     host: true,
     proxy: {
-      '/api/counselor': {
+      '/api': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true
-      },
-      '/api/tts': {
-        target: 'http://127.0.0.1:8002',
-        changeOrigin: true
-      },
-      '/api/ollama': {
-        target: 'http://127.0.0.1:11434',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/ollama/, '')
-      },
-      '/api': 'http://127.0.0.1:8001'
+      }
     }
   },
   preview: {
     port: 3000,
     host: true,
     proxy: {
-      '/api/counselor': {
+      '/api': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true
-      },
-      '/api/tts': {
-        target: 'http://127.0.0.1:8002',
-        changeOrigin: true
-      },
-      '/api/ollama': {
-        target: 'http://127.0.0.1:11434',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/ollama/, '')
       }
     }
   }
