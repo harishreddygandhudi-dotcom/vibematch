@@ -120,21 +120,20 @@ class GeminiLiveClient {
       instruction = `Student's Current Course/Level: ${variableValues.studyLevel}. ` + instruction;
     }
 
-    const isApiKey = this.apiKey.startsWith('AIza');
-    const authParam = isApiKey ? `key=${this.apiKey}` : `access_token=${this.apiKey}`;
+    const authParam = `key=${this.apiKey}`;
     const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContent?${authParam}`;
     this.ws = new WebSocket(wsUrl);
 
     this.ws.onopen = () => {
       const setupMsg = {
         setup: {
-          model: 'models/gemini-2.0-flash',
+          model: 'models/gemini-2.5-flash-native-audio-latest',
           generationConfig: {
             responseModalities: ['AUDIO'],
             speechConfig: {
               voiceConfig: {
                 prebuiltVoiceConfig: {
-                  voiceName: 'Fenrir'
+                  voiceName: 'Aoede'
                 }
               }
             }
