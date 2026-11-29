@@ -38,20 +38,21 @@
 ## 3. What It Depends On & Resilience Plan
 
 ### Core Technical Dependencies
-1. **Speech-to-Text (STT):** Faster-Whisper (self-hosted CPU/GPU) with Web Speech API as a client-side zero-latency fallback.
-2. **LLM Engine:** Local Ollama Qwen 2.5 (0.5B / 7B) for self-hosted execution; Groq Llama 3.3 for high-speed cloud inference.
-3. **Text-to-Speech (TTS):** Silero TTS (local offline speech engine) and browser-native SpeechSynthesis.
-4. **Real-Time Transport:** LiveKit WebRTC server for ultra-low latency, bi-directional audio streaming.
+1. **Primary Voice AI Engine:** Google Gemini Multimodal Live API (Bidirectional Audio / Live WebSocket) & Google GenAI SDK for zero-lag conversational voice counseling.
+2. **Speech-to-Text (STT):** Web Speech API client-side streaming, with Faster-Whisper as a self-hosted backend fallback.
+3. **LLM Engine:** Google Gemini 2.0/2.5 Flash for cloud multimodal voice reasoning; Ollama Qwen 2.5 (0.5B / 7B) for self-hosted containerized execution.
+4. **Text-to-Speech (TTS):** Edge Neural Studio TTS and browser-native SpeechSynthesis.
+5. **Real-Time Transport:** Low-latency WebSockets with instant barge-in human interruption detection.
 
 ### Contingency & Cost-Resilience Strategy
-- **If Cloud APIs Become Costly:**  
-  VibeMatch is built from the ground up to run on **100% self-hosted, open-weight models** (Ollama + Faster-Whisper + Silero). The entire pipeline can run on a single commodity VPS or GPU instance with **$0.00 per-token cloud costs**.
+- **If Cloud APIs Become Costly or Hit Rate Limits:**  
+  VibeMatch is built with an automatic failover to **100% self-hosted, open-weight models** (Ollama + Faster-Whisper + Silero). The entire pipeline runs on commodity hardware or dedicated GPU/CPU instances with **$0.00 per-token cloud costs**.
 - **If Cloud Services Suffer Downtime:**  
   The architecture implements an automatic 3-tier fallback hierarchy:
-  1. *Tier 1 (Cloud):* LiveKit WebRTC + Groq Llama 3.3.
-  2. *Tier 2 (Self-Hosted):* Local Relay Agent + Ollama daemon.
+  1. *Tier 1 (Cloud):* Gemini Multimodal Live API WebSocket.
+  2. *Tier 2 (Self-Hosted):* Local RALE TTS Server + Ollama daemon.
   3. *Tier 3 (Browser Standalone):* Browser Web Speech API & Client-side dialogue engine.  
-  *Result: The application never crashes and starts cleanly without any secret keys.*
+  *Result: Evaluators and users can start and test the app without any secret keys (Zero-Secret-Key Mode).*
 
 ---
 
@@ -59,12 +60,12 @@
 
 ### Phase 1: Campus Ambassador Flywheel (Months 1–3)
 - Launch across **50 university clubs, student societies, and tech communities** via a "3-Minute Vibe Check Challenge".
-- Viral incentive: Students receive their custom Career Magazine on WhatsApp, which they can share on Instagram Stories and LinkedIn to compare scores with peers.
+- Viral incentive: Students receive their custom Career Magazine on WhatsApp/Mobile, which they can share on Instagram Stories and LinkedIn to compare scores with peers.
 
 ### Phase 2: Creator & Influencer Partnerships (Months 4–6)
 - Collaborate with Gen-Z career content creators, podcasters, and coding influencers on YouTube and Instagram.
 - Influencers host interactive sessions where Riley "roasts and unlocks" their career trajectory live on stream.
 
-### Phase 3: B2B Talent Pipeline Monetization (Months 7–12)
-- **100% Free for Students:** Zero paywalls for youth exploring their career paths.
-- **B2B Revenue:** High-growth startups, tech companies, and creative studios pay to access pre-vetted, high-fit candidate pools matched by Riley’s assessment algorithms.
+### Phase 3: B2B University Admissions Authorization Monetization (Months 7–12)
+- **100% Free for Students:** Zero paywalls or charges for youth exploring their career paths.
+- **B2B University Admissions Revenue:** VibeMatch connects directly with university admissions offices and handles authorized student onboarding. Partner colleges pay qualified enrollment placement and authorization fees ($300–$1,200 per enrolled student).

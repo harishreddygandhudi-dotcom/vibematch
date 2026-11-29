@@ -131,27 +131,28 @@ def create_pitch_deck(filename="PITCH_DECK.pdf"):
 
     # 3. Dependencies & Resilience Plan
     story.append(Paragraph("3. Technical Dependencies & Resilience Plan", h1_style))
-    story.append(Paragraph("VibeMatch uses a flexible, multi-tiered voice and intelligence stack:", body_style))
-    story.append(Paragraph("• <b>Speech-to-Text (STT):</b> Faster-Whisper (self-hosted CPU/GPU) with Web Speech API client fallback.", bullet_style))
-    story.append(Paragraph("• <b>LLM Intelligence:</b> Ollama Qwen 2.5 (0.5B/7B offline) & Groq Cloud Llama 3.3 for ultra-low-latency dialogue.", bullet_style))
-    story.append(Paragraph("• <b>Text-to-Speech (TTS):</b> Silero TTS (local offline speech engine) & Browser SpeechSynthesis.", bullet_style))
-    story.append(Paragraph("• <b>Transport:</b> LiveKit WebRTC server for bi-directional sub-second audio streaming.", bullet_style))
+    story.append(Paragraph("VibeMatch uses a state-of-the-art, resilient voice and intelligence stack:", body_style))
+    story.append(Paragraph("• <b>Primary Voice AI Engine:</b> Google Gemini Multimodal Live API (Bidirectional Audio / Live WebSocket) & Google GenAI SDK for zero-lag conversational voice counseling.", bullet_style))
+    story.append(Paragraph("• <b>Self-Hosted & Offline Fallback:</b> Ollama Qwen 2.5 + Faster-Whisper + Edge/Silero Neural TTS, guaranteeing 100% offline uptime and zero-cost operation.", bullet_style))
+    story.append(Paragraph("• <b>Transport & Audio Streaming:</b> WebRTC & WebSocket low-latency audio streaming with instant barge-in human interruption.", bullet_style))
+    story.append(Paragraph("• <b>Zero-Secret-Key Evaluation Mode:</b> Built-in client-side Web Speech API & offline dialogue engine so evaluators can test the app without needing API keys.", bullet_style))
 
     resilience_text = (
         "<b>Contingency & Cost Resilience Strategy:</b><br/>"
-        "1. <i>Cost Control:</i> The core architecture is containerized with self-hosted open-source models (Ollama + Faster-Whisper + Silero). "
-        "If commercial APIs become costly, VibeMatch shifts 100% of compute to low-cost dedicated GPU/CPU nodes ($0.00 per-token cloud bill).<br/>"
-        "2. <i>High Availability:</i> If cloud providers fail, the system falls back automatically: Primary (LiveKit WebRTC) → Secondary (Local Agent) → Tertiary (Browser Web Speech & Client Offline Mode). The app never shows a blank error screen."
+        "1. <i>Cost & Quota Protection:</i> When Google Gemini API quotas are exhausted or commercial rates scale, VibeMatch automatically diverts traffic to containerized open-weight local models (Ollama + Whisper + Silero) on dedicated GPU/CPU nodes with <b>$0.00 per-token costs</b>.<br/>"
+        "2. <i>Fault Tolerance:</i> 3-tier cascade: Tier 1 (Gemini Multimodal Live) → Tier 2 (Local RALE TTS Server) → Tier 3 (Zero-Secret Browser Demo Mode). The app never displays a blank or broken screen."
     )
     story.append(Paragraph(resilience_text, body_style))
 
     story.append(Spacer(1, 8))
 
     # 4. Launch Plan & Go-To-Market
-    story.append(Paragraph("4. Launch & Growth Plan", h1_style))
-    story.append(Paragraph("• <b>Phase 1 · Campus Flywheel (Months 1–3):</b> Launch the 'Vibe Check Challenge' across 50 college campus ambassador networks. Unlocking the Career Magazine incentivizes social sharing.", bullet_style))
-    story.append(Paragraph("• <b>Phase 2 · Creator Partnerships (Months 4–6):</b> Partner with Gen-Z career influencers and tech creators on YouTube/Instagram to run live mock counseling sessions with Riley.", bullet_style))
-    story.append(Paragraph("• <b>Phase 3 · B2B Talent Monetization (Months 7–12):</b> VibeMatch remains 100% free for students. Revenue is generated via recruitment partnerships with high-growth tech companies paying to access curated, pre-matched talent.", bullet_style))
+    story.append(Paragraph("4. Launch & Go-To-Market Plan", h1_style))
+    story.append(Paragraph("• <b>Phase 1 · Campus Flywheel (Months 1–3):</b> Launch the '3-Minute Vibe Check' challenge across 50 college campus ambassador networks. Unlocking the Career Magazine incentivizes social viral sharing on Instagram & WhatsApp.", bullet_style))
+    story.append(Paragraph("• <b>Phase 2 · Creator Partnerships (Months 4–6):</b> Collaborate with Gen-Z career influencers and tech creators on YouTube/Instagram to run live mock counseling sessions with Riley.", bullet_style))
+    story.append(Paragraph("• <b>Phase 3 · University Authorization Monetization (Months 7–12):</b><br/>"
+                           "&nbsp;&nbsp;&nbsp;&nbsp;- <b>100% Free for Students:</b> Students never pay a single rupee/dollar for counseling or roadmap generation.<br/>"
+                           "&nbsp;&nbsp;&nbsp;&nbsp;- <b>B2B University Authorization Revenue:</b> VibeMatch interfaces directly with accredited university admissions offices. Partner colleges pay authorization and qualified enrollment placement fees ($300–$1,200 per enrolled student).", bullet_style))
 
     story.append(Spacer(1, 10))
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor('#CBD5E1'), spaceAfter=8))

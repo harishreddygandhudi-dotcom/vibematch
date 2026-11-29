@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useMotionValue, useSpring, useMotionTemplate } from 'framer-motion';
 import { CheckCircle2, Sparkles, Star, PhoneOff, Mic, Bot, ArrowRight, Shield, Zap, Globe, MessageSquare, BrainCircuit, Rocket, Target, Gamepad2, TrendingUp, Video, Coins, Eye, Cpu, Network } from 'lucide-react';
 import Dashboard from './Dashboard';
 import Contact from './Contact';
 import { sendToSheets } from '../services/googleSheets';
-import { Room, RoomEvent } from 'livekit-client';
+import GeminiLiveClient from '../voice/geminiLiveClient';
 
 function getGeminiErrorMessage(error) {
   if (typeof error === 'string') {
@@ -24,7 +24,7 @@ const STUDY_OPTIONS = [
 
 
 
-/* ── UI COMPONENTS ────────────────────────────────── */
+/* â”€â”€ UI COMPONENTS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 const SectionTitle = ({ subtitle, title, desc, centered = false }) => (
   <div className={`mb-20 ${centered ? 'text-center mx-auto' : ''}`}>
@@ -71,7 +71,7 @@ const StepCard = ({ title, img, desc, num, accent }) => (
   </motion.div>
 );
 
-/* ── VOICE INTERFACE ───────────────────────────────── */
+/* â”€â”€ VOICE INTERFACE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInterrupt, isProcessing }) {
   const isAI = speaker === 'ai';
   const isUser = speaker === 'user';
@@ -122,12 +122,12 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInter
   );
 }
 
-/* ══════════════════════════════════════════════════════════
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    MAIN APP
-══════════════════════════════════════════════════════════ */
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 function App() {
-  const [currentView, setCurrentView] = useState('home');
-  const roomRef = useRef(null);
+  const [voiceEngine, setVoiceEngine] = useState('live'); // 'live' (direct Gemini Multimodal Live API)
+  const geminiLiveRef = useRef(null);
   const isStoppingRef = useRef(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [studentName, setStudentName] = useState('');
@@ -142,14 +142,13 @@ function App() {
   const [liveTranscript, setLiveTranscript] = useState('');
   const [aiResponseText, setAiResponseText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [selectedLang, setSelectedLang] = useState('te-IN');
   const recognitionRef = useRef(null);
   const isSpeakingRef = useRef(false);
   const activeSessionRef = useRef(false);
   const currentAudioRef = useRef(null);
   const silenceTimerRef = useRef(null);
   const isQueryingRef = useRef(false);
-  const lastSpokenTextRef = useRef('');
+  const sessionIdRef = useRef('');
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -175,180 +174,134 @@ function App() {
     if (val.length <= 10) { setPhoneNumber(val); setIsValid(val.length === 10); }
   };
 
-  const getSmartMultilingualReply = (userText, firstName) => {
-    const lower = userText.toLowerCase();
-    const isTe = /[\u0C00-\u0C7F]/.test(userText) || /\b(naku|nenu|ante|istam|enti|cheyali)\b/i.test(lower);
-    const isHi = /[\u0900-\u097F]/.test(userText) || /\b(mujhe|mera|pasand|hai)\b/i.test(lower);
-
-    // Phase 1: Gaming / Film / Tech / Trading / Design
-    if (lower.includes('game') || lower.includes('gaming') || lower.includes('గేమింగ్')) {
-      if (isTe) return `చాలా అద్భుతం ${firstName}! మీ హాబీ గేమింగ్ ఆధారంగా మీకు సరిపోయే కోర్స్: BSc in Game Design & Unreal Engine Development. దీనికి ప్రపంచవ్యాప్తంగా 18-24 LPA ప్యాకేజీ ఉంది! మీ సంవత్సర బడ్జెట్ ఎంత, మరియు బెంగళూరు లేదా ముంబై లాంటి నగరాల్లోనా లేక UK/USA లాంటి విదేశాల్లో చదవాలనుకుంటున్నారా?`;
-      return `Awesome vibe ${firstName}! Based on your passion for gaming, the exact course tailored for you is: BSc in Game Design & Unreal Engine Development. It has a stellar 18+ LPA starting package! What is your rough annual budget, and would you like to study in cities like Bangalore/Mumbai, or abroad like the UK or USA?`;
-    }
-    if (lower.includes('film') || lower.includes('video') || lower.includes('editing') || lower.includes('వీడియో')) {
-      if (isTe) return `క్రియేటివిటీ అనేది సూపర్ పవర్ ${firstName}! మీకు సరిపోయే కోర్స్: BSc in Virtual Production & Digital Cinematography (16-22 LPA ప్యాకేజీ). మీ బడ్జెట్ ఎంత, మరియు ఎక్కడ చదవాలనుకుంటున్నారు—ఇండియాలోనా లేక abroad లోనా?`;
-      return `Creativity is a superpower ${firstName}! The perfect emerging course for you is: BSc in Virtual Production & Digital Cinematography (16-22 LPA package). What is your annual tuition budget, and where do you prefer to study—India or abroad?`;
-    }
-    if (lower.includes('code') || lower.includes('tech') || lower.includes('computer') || lower.includes('కోడింగ్')) {
-      if (isTe) return `ఎక్సలెంట్ ఛాయిస్ ${firstName}! మీకోసం హై-డిమాండ్ కోర్స్: B.Tech in Applied AI Architecture & Cloud Engineering (20-30 LPA ప్యాకేజీ). మీ ట్యూషన్ బడ్జెట్ ఎంత, మరియు ఎక్కడ చదవాలనుకుంటున్నారు?`;
-      return `Brilliant path ${firstName}! Your match is: B.Tech in Applied AI Architecture & Cloud Engineering (20-30 LPA package). What is your tuition budget per year, and which location do you prefer?`;
-    }
-    // Phase 2: Budget & Location response -> Colleges, Fees, Visa & Packages
-    if (lower.includes('lakh') || lower.includes('budget') || lower.includes('bangalore') || lower.includes('uk') || lower.includes('usa') || lower.includes('germany') || lower.includes('ముంబై') || lower.includes('బెంగళూరు') || lower.includes('బడ్జెట్')) {
-      const isAbroad = lower.includes('uk') || lower.includes('usa') || lower.includes('germany') || lower.includes('abroad');
-      if (isAbroad) {
-        if (isTe) return `మీ బడ్జెట్ మరియు ఛాయిస్ ఆధారంగా విదేశాల్లో బెస్ట్ యూనివర్సిటీలు: Staffordshire University (UK) & Teesside. ఫీజు సుమారు £14,000/year, వీసా లివింగ్ ఫండ్స్ £9,207 + 2 సంవత్సరాల వర్క్ పర్మిట్. సగటు ప్యాకేజీ ₹45 Lakhs! మా VibeMatch టీమ్ డైరెక్ట్‌గా అడ్మిషన్స్ మరియు వీసా పూర్తిచేస్తుంది. మీ ఇంట్లో పేరెంట్స్ ఈ కోర్స్‌కి సపోర్ట్ చేస్తున్నారా?`;
-        return `Based on your budget and preference for abroad, the top universities are Staffordshire University & Teesside (UK). Tuition is roughly £14,000/year, UK student visa requires £9,207 living funds + 2-year post-study work visa. Average graduate package is ₹45 Lakhs CTC! Our VibeMatch team handles direct university admissions and visa processing. Are your parents supportive of this path?`;
-      }
-      if (isTe) return `మీ బడ్జెట్ ఆధారంగా ఇండియాలో బెస్ట్ కాలేజీలు: Jain University (Bangalore) & Seamedu (Mumbai). ఫీజు సంవత్సరానికి ₹4.5 Lakhs, సగటు ప్యాకేజీ 14-20 LPA! మా VibeMatch టీమ్ నేరుగా అడ్మిషన్స్ డెస్క్‌తో మాట్లాడి సీట్ కన్ఫర్మ్ చేస్తుంది. మీ ఇంట్లో పేరెంట్స్ దీనికి సపోర్ట్ చేస్తున్నారా?`;
-      return `Based on your budget, the top institutions in India are Jain University (Bangalore) & Seamedu (Mumbai). Tuition is ₹4.5 Lakhs/year with 14-20 LPA average package! Our VibeMatch team connects directly with university admissions to secure your seat. Are your parents supportive of this path?`;
-    }
-    // Phase 3: Parents & Wrap up
-    if (isTe) return `ఏమాత్రం కంగారు పడకండి ${firstName}! మా సీనియర్ అడ్మిషన్స్ కన్సల్టెంట్స్ డైరెక్ట్‌గా మీ పేరెంట్స్‌తో మాట్లాడి హై-శాలరీ రికార్డులను వివరిస్తారు మరియు మీ అడ్మిషన్ ప్రాసెస్ పూర్తిచేస్తారు. ఆల్ ది వెరీ బెస్ట్!`;
-    return `Don't worry at all ${firstName}! Our Senior Admissions Consultants will connect directly with your family to present the stellar placement records and lock in your direct admission. Your profile is officially initiated with our admissions desk!`;
-  };
-
+  /* ─── AUDIO: stop Riley speaking ─────────────────────── */
   const stopRileySpeech = () => {
     if (currentAudioRef.current) {
-      try {
-        currentAudioRef.current.pause();
-        currentAudioRef.current.currentTime = 0;
-      } catch(e){}
+      try { currentAudioRef.current.pause(); currentAudioRef.current.currentTime = 0; } catch(e){}
       currentAudioRef.current = null;
-    }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try { window.speechSynthesis.cancel(); } catch(e){}
     }
     isSpeakingRef.current = false;
   };
 
-  const speakRiley = async (text, audioBase64 = null) => {
-    if (isStoppingRef.current) return;
-
+  /* ─── AUDIO: play Riley — returns Promise that resolves when done ── */
+  const speakRiley = (text, audioBase64) => {
+    if (isStoppingRef.current) return Promise.resolve();
     stopRileySpeech();
     isSpeakingRef.current = true;
-    lastSpokenTextRef.current = text;
     setSpeaker('ai');
-
-    if (audioBase64) {
+    return new Promise((resolve) => {
+      if (!audioBase64) { isSpeakingRef.current = false; resolve(); return; }
       try {
-        const audio = new Audio("data:audio/mpeg;base64," + audioBase64);
+        const audio = new Audio('data:audio/mpeg;base64,' + audioBase64);
         currentAudioRef.current = audio;
-
-        audio.onended = () => {
+        const done = () => {
           currentAudioRef.current = null;
           isSpeakingRef.current = false;
-          if (activeSessionRef.current && !isStoppingRef.current) {
-            setSpeaker('user');
-          }
+          if (activeSessionRef.current && !isStoppingRef.current) setSpeaker('user');
+          resolve();
         };
-
-        audio.onerror = () => {
-          currentAudioRef.current = null;
-          isSpeakingRef.current = false;
-          if (activeSessionRef.current && !isStoppingRef.current) {
-            setSpeaker('user');
-          }
-        };
-
-        await audio.play();
-        return;
-      } catch (e) {
-        console.warn("Audio playback error:", e);
-        isSpeakingRef.current = false;
+        audio.onended = done;
+        audio.onerror = done;
+        audio.play().catch(done);
+        // Start listening continuously while audio plays so user speech interrupts immediately
         if (activeSessionRef.current && !isStoppingRef.current) {
-          setSpeaker('user');
+          startListening();
         }
+      } catch(e) {
+        isSpeakingRef.current = false;
+        if (activeSessionRef.current && !isStoppingRef.current) setSpeaker('user');
+        resolve();
       }
-    }
+    });
   };
 
+  /* ─── SPEECH RECOGNITION ─────────────────────────────── */
   const startListening = () => {
-    if (typeof window === 'undefined') return;
     if (!activeSessionRef.current || isStoppingRef.current) return;
-
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
-
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) return;
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch(e){}
+      try { recognitionRef.current.onend = null; recognitionRef.current.stop(); } catch(e){}
     }
+    const rec = new SR();
+    recognitionRef.current = rec;
+    rec.continuous = true;
+    rec.interimResults = true;
+    // en-IN: understands English + Indian accents perfectly.
+    // Language switching (Telugu/Hindi) is handled by the BACKEND based on script detection.
+    rec.lang = 'en-IN';
 
-    const recognition = new SpeechRecognition();
-    recognitionRef.current = recognition;
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.lang = selectedLang || 'te-IN';
+    let accumulated = '';
 
-    let currentFinal = '';
+    // Interrupt Riley the moment user speaks
+    const interruptIfNeeded = () => {
+      if (isSpeakingRef.current || currentAudioRef.current) {
+        stopRileySpeech();
+        isQueryingRef.current = false;
+        setIsProcessing(false);
+        setSpeaker('user');
+      }
+    };
 
-    recognition.onresult = (event) => {
+    rec.onspeechstart = () => {
+      interruptIfNeeded();
+    };
+
+    rec.onsoundstart = () => {
+      interruptIfNeeded();
+    };
+
+    rec.onresult = (event) => {
+      interruptIfNeeded();
+
       let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; ++i) {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
         if (event.results[i].isFinal) {
-          currentFinal += event.results[i][0].transcript;
+          accumulated += event.results[i][0].transcript + ' ';
         } else {
           interim += event.results[i][0].transcript;
         }
       }
+      const fullText = (accumulated + interim).trim();
+      if (!fullText) return;
 
-      const activeText = (currentFinal + " " + interim).trim();
-      if (activeText.length > 0) {
-        // 🌟 LIVE INTERRUPTION:
-        // As soon as user speaks, stop Riley immediately!
-        if (isSpeakingRef.current && currentAudioRef.current) {
-          stopRileySpeech();
-          setSpeaker('user');
+      setLiveTranscript(fullText);
+
+      // 650ms silence debounce — responds fast like ChatGPT Voice
+      if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
+      silenceTimerRef.current = setTimeout(() => {
+        const trimmed = (accumulated + interim).trim();
+        accumulated = '';
+        if (trimmed.length >= 2 && !isQueryingRef.current && activeSessionRef.current) {
+          handleUserSpeech(trimmed);
         }
-
-        setLiveTranscript(activeText);
-
-        // Debounce timer: wait until user finishes speaking (800ms silence)
-        if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
-        silenceTimerRef.current = setTimeout(() => {
-          const words = activeText.trim().split(/\s+/).filter(Boolean);
-          if (words.length >= 1 && activeText.length >= 3 && !isQueryingRef.current) {
-            currentFinal = '';
-            handleUserSpeech(activeText);
-          }
-        }, 800);
-      }
+      }, 650);
     };
 
-    recognition.onend = () => {
+    rec.onend = () => {
       if (activeSessionRef.current && !isStoppingRef.current) {
-        try { recognition.start(); } catch(e){}
+        try { rec.start(); } catch(e){}
       }
     };
-
-    recognition.onerror = (err) => {
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed') return;
       if (activeSessionRef.current && !isStoppingRef.current) {
-        setTimeout(() => {
-          try { recognition.start(); } catch(e){}
-        }, 400);
+        setTimeout(() => { try { rec.start(); } catch(err){} }, 300);
       }
     };
-
-    try {
-      recognition.start();
-    } catch(err){}
+    try { rec.start(); } catch(e){}
   };
 
+  /* ─── SEND SPEECH TO BACKEND ─────────────────────────── */
   const handleUserSpeech = async (userText) => {
     if (isQueryingRef.current || !activeSessionRef.current || isStoppingRef.current) return;
+    if (!userText || userText.trim().length < 2) return;
 
-    // Reject accidental one-letter noises like "I", "um", "a"
-    const words = userText.trim().split(/\s+/).filter(Boolean);
-    if (words.length <= 1 && words[0].length < 3) {
-      return;
-    }
-
+    console.log('[Rale] User:', userText);
     isQueryingRef.current = true;
     setIsProcessing(true);
-    setSpeaker('ai');
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
-
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Student';
     try {
       const res = await fetch('/api/counselor', {
         method: 'POST',
@@ -356,30 +309,37 @@ function App() {
         body: JSON.stringify({
           user_text: userText,
           student_name: firstName,
-          student_study: studentStudy
+          student_study: studentStudy,
+          phone: phoneNumber,
+          session_id: sessionIdRef.current,
+          api_key: import.meta.env.VITE_GEMINI_API_KEY || ''
         })
       });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.reply_text) {
-          setAiResponseText(data.reply_text);
-          setIsProcessing(false);
-          isQueryingRef.current = false;
-          if (data.audio_base64) {
-            await speakRiley(data.reply_text, data.audio_base64);
-          }
-          return;
+      const data = await res.json();
+      if (data.reply_text && !data.skip) {
+        setAiResponseText(data.reply_text);
+        // Phase 7 = colleges shown → unlock magazine
+        if (data.phase >= 7) setHasCompletedCall(true);
+        setIsProcessing(false);
+        isQueryingRef.current = false;
+        if (data.audio_base64) {
+          await speakRiley(data.reply_text, data.audio_base64);
         }
+        return;
+      } else if (data.skip) {
+        // noise/filler word — keep listening silently
+        setIsProcessing(false);
+        isQueryingRef.current = false;
+        return;
       }
-    } catch (e) {
-      console.warn("Counselor server error:", e);
+    } catch(e) {
+      console.warn('[Rale] Error:', e);
     }
-
     setIsProcessing(false);
     isQueryingRef.current = false;
   };
 
+  /* ─── START CALL ─────────────────────────────────────── */
   const startCall = async () => {
     setIsCalling(true);
     isStoppingRef.current = false;
@@ -387,69 +347,106 @@ function App() {
     isQueryingRef.current = false;
     setLiveTranscript('');
     setAiResponseText('');
+    setHasCompletedCall(false);
+
+    const apiKey = import.meta.env.VITE_GEMINI_API_KEY || '';
+    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Student';
+
+    // Rale Master System Prompt for Gemini Multimodal Live API
+    const systemInstruction = `You are Rale, the voice-first Personal Career Architect of VibeMatch.
+
+Your purpose is to help students discover careers, courses, and universities based on their genuine interests, hobbies, curiosity, personality, and ambitions — NOT marks, entrance ranks, or parental expectations.
+
+## 1. FIRST GREETING
+At the beginning, say:
+"Hi ${firstName}! Let's forget about your marks, entrance ranks, and what you studied. Just tell me: What is that one thing you can keep doing continuously for hours without getting bored?"
+
+## 2. STRICT 5-STEP CONVERSATION FLOW
+STATE 1: GREETING & HOOK — Greet warmly and ask what they can do for hours without getting bored.
+STATE 2: VIBE & PASSION DEEP-DIVE — Listen to their answer. Ask ONE question exploring what specifically they enjoy most about it (e.g. creating, competing, analyzing, building).
+STATE 3: NICHE GEN-Z COURSE DISCOVERY — Match their vibe and introduce 2-3 niche, high-demand courses that most Gen Z students don't know about (e.g. Esports Management, AI Prompt Engineering & Interaction Design, Game Economics, Sustainable Urban Agriculture, Ethical Hacking & Forensics, Sound Design & Audio Engineering, FinTech Algorithmic Trading). Clearly explain what the course teaches and the starting salary & career prospects!
+STATE 4: BUDGET & PREFERRED LOCATION — Ask: "What is your comfortable annual budget, and which state or city would you prefer to study in?"
+STATE 5: COLLEGE & PLACEMENT MATCHING — Once budget and location are given, search and recommend 2-4 top colleges that offer that niche course within their exact budget and preferred location, highlighting placement packages.
+STATE 6: MAGAZINE UNLOCK & UNIVERSITY CONNECTION — Conclude by telling them: "Your personalized VibeMatch career magazine is now unlocked and saved to your phone! Best of all, VibeMatch connects directly with university admissions on your behalf — 100% free for students, because colleges partner with us directly."
+
+## 3. LANGUAGE PROTOCOL — DEFAULT ENGLISH
+- DEFAULT LANGUAGE IS STRICTLY ENGLISH. Always speak and reply in clear, natural English by default.
+- DO NOT switch to Telugu, Hindi, or any other language unless the student explicitly asks to switch (e.g., "speak in Telugu", "can we talk in Telugu?") OR the student speaks clearly in that language.
+- Never interpret English words, Indian English accents, or brief phrases as Telugu or Tenglish. If there is any ambiguity, stay in English.
+- If the student explicitly requests Telugu or Hindi, respond warmly in conversational Telugu/Hindi, keeping technical course names, college names, and industry terms in English.
+
+## 4. VOICE OUTPUT CONSTRAINTS
+Keep responses short — strictly 1 to 3 short sentences. You are speaking live over audio. Be punchy, conversational, and friendly like a knowledgeable senior. Ask ONE question per turn. Never monologue.
+
+## 5. BUSINESS & ETHICAL RULES
+- Emphasize: VibeMatch is 100% free for students. We monetize directly through university partnerships and authorized college admissions.
+- Never force traditional engineering or medicine if their passion lies elsewhere.
+- Never ask for marks or ranks first. Passion and vibe come first.`;
 
     try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        stream.getTracks().forEach(track => track.stop());
-      }
-    } catch (err) {
-      console.warn("Mic permission prompt:", err);
-    }
+      const client = new GeminiLiveClient(apiKey, systemInstruction);
+      geminiLiveRef.current = client;
 
-    callStartTime.current = Date.now();
-    setIsCalling(false);
-    setCallActive(true);
-    setSpeaker('ai');
+      client.on('call-start', () => {
+        callStartTime.current = Date.now();
+        setIsCalling(false);
+        setCallActive(true);
+        setSpeaker('ai');
+      });
 
-    const firstName = studentName ? studentName.trim().split(' ')[0] : 'Harish';
-    startListening();
-
-    if (volumeInterval.current) clearInterval(volumeInterval.current);
-    volumeInterval.current = setInterval(() => {
-      setVolumeLevel(Math.random() * 0.7 + 0.3);
-    }, 120);
-
-    // Call pre-cached greeting audio for instant 1ms playback
-    try {
-      const res = await fetch(`/api/greeting?name=${encodeURIComponent(firstName)}`);
-      if (res.ok) {
-        const data = await res.json();
-        setAiResponseText(data.reply_text);
-        if (data.audio_base64) {
-          speakRiley(data.reply_text, data.audio_base64);
+      client.on('message', (data) => {
+        if (data.type === 'transcript') {
+          if (data.role === 'ai') {
+            setAiResponseText(data.transcript);
+            setSpeaker('ai');
+          } else {
+            setLiveTranscript(data.transcript);
+            setSpeaker('user');
+          }
         }
-      }
-    } catch(e) {
-      console.warn("Greeting fetch error:", e);
+      });
+
+      client.on('volume-level', (vol) => {
+        setVolumeLevel(vol);
+      });
+
+      client.on('error', (err) => {
+        console.warn('[GeminiLive] Error:', err);
+      });
+
+      await client.start({ name: firstName, studyLevel: studentStudy });
+    } catch (err) {
+      console.error('[GeminiLive] Connection error, falling back:', err);
+      setIsCalling(false);
     }
   };
 
+  /* ─── END CALL ───────────────────────────────────────── */
   const endCall = async () => {
     isStoppingRef.current = true;
     activeSessionRef.current = false;
+    if (geminiLiveRef.current) {
+      geminiLiveRef.current.stop();
+      geminiLiveRef.current = null;
+    }
     stopRileySpeech();
-
+    if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     if (recognitionRef.current) {
-      try { recognitionRef.current.stop(); } catch(e){}
+      try { recognitionRef.current.onend = null; recognitionRef.current.stop(); } catch(e){}
     }
     if (volumeInterval.current) clearInterval(volumeInterval.current);
-
     setCallActive(false);
     setSpeaker(null);
     setSheetStatus('sending');
     const duration = Math.round((Date.now() - (callStartTime.current || Date.now())) / 1000);
     try {
       await sendToSheets(
-        phoneRef.current ? `+91${phoneRef.current}` : 'N/A',
-        nameRef.current,
-        studyRef.current,
-        aiResponseText || "Voice session completed.",
+        phoneRef.current ? '+91' + phoneRef.current : 'N/A',
+        nameRef.current, studyRef.current,
+        aiResponseText || 'Voice session completed.',
         duration
       );
-    } catch (e) {
-      console.warn("Sheet update skipped:", e);
-    }
+    } catch(e) {}
     setSheetStatus('done');
     setHasCompletedCall(true);
     setTimeout(() => setSheetStatus(null), 3500);
@@ -477,6 +474,7 @@ function App() {
               stopRileySpeech();
               isSpeakingRef.current = false;
               isQueryingRef.current = false;
+              setIsProcessing(false);
               setSpeaker('user');
               setLiveTranscript('');
               startListening();
@@ -508,7 +506,7 @@ function App() {
         </div>
       </nav>
 
-      {/* ── HERO (SLIDE 1) ────────────────────────────────── */}
+      {/* â”€â”€ HERO (SLIDE 1) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section className="relative min-h-[100dvh] flex flex-col items-center justify-center pt-20 md:pt-28 px-6 md:px-10">
         <div className="absolute inset-0 z-0">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(168,85,247,0.1),transparent_60%)]" />
@@ -552,7 +550,7 @@ function App() {
         </div>
       </section>
 
-      {/* ── GEN Z LIBRARY (SLIDE 2) ────────────────────────── */}
+      {/* â”€â”€ GEN Z LIBRARY (SLIDE 2) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section id="genz" className="py-40 px-10 relative border-y border-white/5 bg-[#030303]">
         <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-purple-600/5 rounded-full blur-[200px]" />
         <div className="container mx-auto max-w-[1300px]">
@@ -587,7 +585,7 @@ function App() {
                 
                 <h3 className="text-5xl font-black italic uppercase mb-6 text-white/40 group-hover:text-white transition-colors duration-700 relative z-10">Magazine Locked</h3>
                 <p className="text-white/30 font-medium max-w-2xl text-xl leading-relaxed relative z-10 mb-12">
-                  Please complete your Vibe Check with Riley to unlock your personalized magazine. We don't do generic results here—<span className="text-white/60">you have to earn it.</span>
+                  Please complete your Vibe Check with Riley to unlock your personalized magazine. We don't do generic results hereâ€”<span className="text-white/60">you have to earn it.</span>
                 </p>
                 <button onClick={() => window.scrollTo({top: 0, behavior: 'smooth'})} className="px-10 py-4 bg-white text-black rounded-full font-black uppercase tracking-[0.2em] text-sm hover:scale-105 hover:bg-cyan-400 hover:shadow-[0_0_30px_rgba(34,211,238,0.4)] transition-all relative z-10">
                   Initiate Vibe Check
@@ -598,7 +596,7 @@ function App() {
         </div>
       </section>
 
-      {/* ── THE PROCESS (SLIDE 3 - FIXED GRID) ──────────────── */}
+      {/* â”€â”€ THE PROCESS (SLIDE 3 - FIXED GRID) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section id="how" className="py-40 px-10 bg-black relative">
         <div className="container mx-auto max-w-[1300px]">
           <SectionTitle subtitle="The Engineering" title="Riley's Blueprint." desc="We don't use boring quizzes. We use advanced voice and vibe analysis to find your natural frequency." />
@@ -610,7 +608,7 @@ function App() {
         </div>
       </section>
 
-      {/* ── THE CATCH (TRANSPARENCY SECTION) ──────────────── */}
+      {/* â”€â”€ THE CATCH (TRANSPARENCY SECTION) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section className="py-32 px-10 relative bg-[#030303] border-t border-white/5 overflow-hidden">
         <div className="container mx-auto max-w-4xl text-center relative z-10">
           <motion.div initial={{ opacity: 0, y: 10 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 mb-8">
@@ -633,7 +631,7 @@ function App() {
         </div>
       </section>
 
-      {/* ── MANIFESTO (SLIDE 4 - FIT TO SCREEN) ─────────────── */}
+      {/* â”€â”€ MANIFESTO (SLIDE 4 - FIT TO SCREEN) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section className="relative min-h-screen flex flex-col items-center justify-center bg-[#010101] px-10 text-center overflow-hidden border-y border-white/5 py-32">
         <div className="absolute inset-0 z-0 opacity-10">
           <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072" className="w-full h-full object-cover grayscale" alt="Manifesto BG" />
@@ -651,7 +649,7 @@ function App() {
         </div>
       </section>
 
-      {/* ── FINAL CTA (SLIDE 5) ────────────────────────────── */}
+      {/* â”€â”€ FINAL CTA (SLIDE 5) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section className="py-60 px-10 relative text-center bg-black overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(34,211,238,0.1),transparent_60%)]" />
         <h2 className="text-7xl md:text-[180px] font-black tracking-tighter leading-[0.75] mb-20 uppercase italic relative z-10">Escape <br /> Now.</h2>
@@ -665,7 +663,7 @@ function App() {
             <Sparkles className="w-6 h-6 text-purple-500" />
             <span className="text-2xl font-black tracking-tighter italic leading-none">VibeMatch</span>
           </div>
-          <div>Built for the rule-breakers. <br /> © 2026 VibeMatch. All Rights Reserved.</div>
+          <div>Built for the rule-breakers. <br /> Â© 2026 VibeMatch. All Rights Reserved.</div>
           <div className="flex gap-12">
             {["Twitter", "LinkedIn", "Instagram"].map(s => <a key={s} href="#" className="hover:text-white transition-colors">{s}</a>)}
           </div>
