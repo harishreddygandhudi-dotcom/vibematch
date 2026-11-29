@@ -127,6 +127,7 @@ function VoiceVisualizer({ studentName, speaker, volumeLevel, onEndCall, onInter
 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 function App() {
   const [voiceEngine, setVoiceEngine] = useState('live'); // 'live' (direct Gemini Multimodal Live API)
+  const [currentView, setCurrentView] = useState('home'); // 'home' | 'dashboard' | 'contact'
   const geminiLiveRef = useRef(null);
   const isStoppingRef = useRef(false);
   const [phoneNumber, setPhoneNumber] = useState('');
